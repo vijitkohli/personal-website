@@ -10,7 +10,7 @@ export function ProjectCard({
   return (
     <div
       onClick={() => onClick(project)}
-      className="group relative cursor-pointer"
+      className="group relative cursor-pointer mobile:min-h-[62vh]"
     >
       {/* Paper background with rough torn SVG filter */}
       <svg width="0" height="0" style={{ position: 'absolute' }}>

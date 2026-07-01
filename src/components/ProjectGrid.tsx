@@ -30,7 +30,7 @@ export function ProjectGrid() {
       className={`flex h-full w-full ${isModalOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}
     >
       {/* 2 cols, each row ~half the viewport -> exactly 4 fill screen, scroll for more */}
-      <div className="m-auto grid w-full max-w-[81%] grid-cols-2 auto-rows-[calc(40.5vh-1.5rem)] gap-4 p-6">
+      <div className="m-auto grid w-full max-w-[81%] grid-cols-2 auto-rows-[calc(40.5vh-1.5rem)] gap-4 p-6 mobile:max-w-full mobile:grid-cols-1 mobile:auto-rows-auto mobile:p-4">
         {PROJECTS.map((project) => (
           <ProjectCard
             key={project.id}

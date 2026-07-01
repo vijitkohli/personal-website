@@ -8,6 +8,17 @@ React 19 + TypeScript + Vite 8 + Tailwind v4 (`@tailwindcss/vite` plugin, CSS-ba
 
 Build: `npm run build` (runs `tsc -b && vite build`). Dev: `npm run dev`.
 
+Tab title (`index.html`): "Vijit Kohli | Penultimate Year SWE Student".
+
+## Deploy
+
+- GitHub repo: `git@github.com:vijitkohli/personal-website.git`, branch `main`.
+- Hosted on Cloudflare Pages, project renamed to `vijitkohli` → live at `https://vijitkohli.pages.dev/`. Pages `.pages.dev` slug is fixed at project creation — renaming project later does NOT change it, only deleting + recreating does.
+- Build command: `npm run build`. Output dir: `dist`. Auto-deploys on push to `main`.
+- Deploy method is Pages build (framework preset), NOT `wrangler deploy` (that's for Workers — wrong path if setup skips asking for framework/output dir).
+- Known gotcha: `npm ci` on Cloudflare can fail with `EUSAGE`/missing `@emnapi/core`, `@emnapi/runtime` if `package-lock.json` is stale relative to optional native deps (Vite/Tailwind oxide binaries resolved differently per-platform). Fix: `rm -rf node_modules package-lock.json && npm install`, then commit+push the regenerated lock. A plain `npm install` with `node_modules/` still present won't fix it if lock is already "up to date" locally.
+- Also watch for: Cloudflare "Retry deployment" reruns the **same old commit** — it does not pull latest. Push a new commit and let it auto-trigger, don't rely on retry after a code fix.
+
 ## Theme — `src/index.css`
 
 ### RDR2 site tokens (`--color-rdr-*`)

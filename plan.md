@@ -1,117 +1,154 @@
-# Plan — Rustic 1900s Newspaper-Poster Redesign for Project Cards & Project View
+# Plan — Mobile Responsiveness (iPhone Pro, portrait + landscape)
 
 ## Goal
-Replace the current "classified military dossier" look of `ProjectCard` (grid tile) and `CardView` (modal) with a **rustic, early-1900s newspaper / wanted-poster aesthetic**: aged paper, slab-serif headlines, ink-printed grayscale photos, column rules, and **rough torn/deckled edges**. The wanted-poster + frontier-newspaper motif is native to Red Dead Redemption 2, so this pulls the projects section into the same world as the sidebar instead of clashing with it.
+Make the RDR2-themed site usable and good-looking on a standard **iPhone Pro** in **both portrait (~393×852) and landscape (~874×402)**, without regressing the existing desktop layout. Presentation/layout only — no changes to `ProjectData`, `ProjectGrid` state logic (`selectedProject` / derived `isModalOpen`), the portal, or scroll-lock behavior.
 
-This redesign touches **presentation only** — no changes to `ProjectData`, `ProjectGrid` state logic (`selectedProject` / derived `isModalOpen`), the portal, or scroll-lock. The data shape and component props stay identical.
-
----
-
-## Design language
-
-### Palette (new tokens in `src/index.css` `@theme`)
-The site is dark; the cards become **light aged paper** that pops against the dark photo background. Add new tokens — do **not** repurpose existing `rdr-*` tokens (the sidebar depends on them):
-
-| Token | Hex | Use |
-|-------|-----|-----|
-| `--color-paper` | `#E6DABE` | base aged-cream paper |
-| `--color-paper-dark` | `#C8B690` | shadowed paper / sepia gutter, photo mat |
-| `--color-paper-edge` | `#B8A47C` | torn-edge shadow tint |
-| `--color-ink` | `#1C1610` | warm near-black newspaper ink (body text) |
-| `--color-ink-soft` | `#4A4034` | faded ink (captions, datelines, secondary) |
-| `--color-stamp` | reuse `--color-rdr-red` `#B90303` | red spot color: stamps, masthead rule, "FEATURED" |
-
-(Existing `rdr-*` tokens remain untouched and keep working for the sidebar.)
-
-### Typography
-- **Headlines / masthead:** keep `Chinese Rocks` (existing display face — reads as western wood-type, perfect for poster headlines). Use it large, all-caps, tight tracking.
-- **Body / article text:** newspapers need a **serif** body. Add a `--font-serif` token with a system serif stack first — `Georgia, 'Times New Roman', serif` — so we ship with **zero new font assets**. (Optional follow-up: drop in a real slab-serif `.woff2` like Zilla Slab / Roboto Slab later; the token swap is one line.)
-- Use mixed sizes, **small-caps** for kickers/labels, and a **drop cap** on the article body in `CardView`.
-
-### Texture & ink treatment (all pure CSS, no new image assets required)
-1. **Rough/deckled edges** — SVG displacement filter. Define once in `index.css` (or a tiny inline `<svg>` in the component), apply only to a **background paper layer**, never the text layer:
-   ```
-   <filter id="rough-paper">
-     <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" result="n"/>
-     <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
-   </filter>
-   ```
-   The paper sits on an absolutely-positioned `::before`/sibling div with `filter: url(#rough-paper)`; content (`relative z-10`) stays crisp. This wobbles the rectangle edge into a torn look without distorting text. Tune `scale` (6–12) for subtlety vs. raggedness.
-2. **Paper grain** — faint `feTurbulence` noise SVG data-URI as a low-opacity (`~0.12`) `mix-blend-mode: multiply` overlay on the paper (reuse the technique from the earlier weathered-bg experiment, much lower opacity).
-3. **Ink-printed photos** — project `image` rendered grayscale+sepia: `filter: grayscale(1) sepia(0.35) contrast(1.15) brightness(0.95)`, plus a **halftone dot overlay** (`repeating radial-gradient` of tiny dots, `mix-blend-mode: multiply`, `opacity ~0.15`) to fake newsprint dot-screen. Wrap in a thick paper "mat" border with a caption strip underneath.
-4. **Aged tint / vignette** — subtle inner box-shadow (`inset`) in `paper-edge` tone so edges look darkened/handled.
-5. **Pinned-clipping feel** — each grid card gets a small deterministic rotation (`-1.5deg … +1.5deg`, derived from index so it's stable across renders) and straightens to `0` on hover.
+## Decisions (locked with user)
+- **Mobile nav:** slim top bar (name + hamburger) → tapping opens a **full-screen angled nav overlay** reusing the RDR2 aesthetic. Sidebar is hidden on mobile.
+- **Aesthetic:** **keep the angled look** (clip-path slant, paint/holes textures, red gradient) in the mobile overlay. The desktop diagonal **seam stroke is NOT reused** on mobile (its gradient is calibrated to a fixed `rotate(-6deg)` and full-screen position — see project_summary "do not re-flip seam gradient"). Overlay covers the full screen so no seam is needed.
+- **Background image:** shown on mobile but **dimmed** — a dark overlay over the bg for text contrast.
+- **Scope:** **portrait + landscape** for iPhone Pro. (No dedicated tablet breakpoint in this pass.)
 
 ---
 
-## Component-by-component changes
+## Core strategy — one breakpoint, two enforcement paths
 
-### 1. `src/index.css`
-- Add the new `--color-paper*`, `--color-ink*`, `--font-serif` tokens under `@theme`.
-- Add the `#rough-paper` SVG filter (either an injected hidden `<svg>` in `App`/`GameMenu` or a CSS `filter` referencing an inline data-URI — prefer a single hidden `<svg defs>` mounted once).
-- Add helper utilities: `.paper-rough` (applies the displacement filter + paper bg + grain), `.halftone` (dot overlay), `.deckle-shadow` (inset edge shadow), `.drop-cap` (first-letter styling). Keep them in the existing "custom CSS utilities" section alongside `.custom-scrollbar` / `.animate-fade-in`.
+The layout mixes **Tailwind classes** (can use responsive variants) with **inline `style={{}}`** (clip-path, seam, background images — cannot be hit by Tailwind variants). And landscape iPhone is *wider* than Tailwind's `md` (768px) but very short, so a width-only breakpoint fails. Therefore:
 
-### 2. `src/components/ProjectCard.tsx` — "newspaper clipping"
-Restructure the tile from *full-bleed photo with text overlay* → *paper clipping with a printed photo block*:
-- **Layer 0 (bg):** `paper-rough` layer — aged paper + torn edges + grain. Absolutely positioned, `filter: url(#rough-paper)`, `z-0`.
-- **Layer 1 (content, `relative z-10`), top-to-bottom:**
-  - **Kicker row:** category in red small-caps on the left, `year` as a dateline on the right, separated from the headline by a thin `ink` rule (`border-b`).
-  - **Headline:** `title`, big `Chinese Rocks`, `ink` color, tight leading — the main draw.
-  - **Photo block:** the `image` as an ink-printed halftone photo inside a `paper-dark` mat with a 1px ink keyline; a thin caption strip below it ("FIG. 01 — {category}" or the tagline).
-  - Optional small red **"FEATURED" / wax-stamp** corner mark for the two filled projects (could gate on a new optional `featured?` flag later — for now skip or apply to all).
-- **Hover ("freshly printed / pick up the clipping")** — reinterpret the existing wake-up effect in newsprint terms, keep it **snappy (200–300ms, matching the durations we just tuned)**:
-  - card straightens (`rotate → 0`) and lifts (`-translate-y-1` + a soft drop shadow as if peeled off the board);
-  - photo gains contrast / loses a touch of sepia (un-fades, "fresh ink");
-  - red keyline/accent strengthens.
-  - Drop the old `grayscale→color blur` mechanic; newsprint stays monochrome by design.
-- Keep `onClick={() => onClick(project)}`, `cursor-pointer`, and `group` for hover.
+### 1. Single media-query definition, used in two places
+Define **one** "mobile" condition and reuse the exact same string everywhere so CSS and JS never drift:
 
-### 3. `src/components/CardView.tsx` — "front-page broadsheet"
-Re-skin the modal as a single newspaper front page on torn paper instead of the red-header dossier:
-- **Backdrop:** keep `animate-fade-in`, `fixed inset-0 z-[100]`, click-to-close, `stopPropagation` on the inner panel — **behavior unchanged**. Darken/blur backdrop stays.
-- **Panel:** swap dark `bg-rdr-dark` + `border-rdr-red` for the `paper-rough` panel (aged paper, torn edges via `#rough-paper`, grain, `deckle-shadow`). Keep `max-h-[85vh] max-w-7xl`, internal scroll, `custom-scrollbar`.
-- **Masthead (replaces red header bar):**
-  - Tiny top rule: `EST. 1899 · VOL. I · NO. {index} · PRICE 5¢` style dateline in `ink-soft` small-caps, with a double horizontal rule (thick+thin) under it.
-  - Center masthead: `project.title` in huge `Chinese Rocks`, all-caps — the paper's name.
-  - Sub-headline: `tagline ?? title` as a serif italic deck line.
-  - **Close** becomes `[ DISMISS ]` (or an ✕ wax stamp) in `ink`, top-right, hover → red. Keep `onClick={onClose}`.
-- **Body — multi-column broadsheet** (keep the existing two-region flex, restyle):
-  - **Lead column(s):** `description` as serif article text with a **drop cap** on the first letter, `column-rule` divider between columns, justified text. Tech list reimagined as an inline **"SET IN:" / index line** in small-caps, or a boxed "THE TOOLS" classified panel.
-  - **Photo:** the `image` as a large ink-printed halftone "FIGURE" with a caption (`"PICTURED: {title}"`), paper mat, keyline. `screenshots` become a row of smaller captioned cuts ("PLATES").
-  - **Sidebar facts box** (replaces "Deployment Specs"): a ruled box titled **"THE DISPATCH"** listing `Status` and `Priority` (same fallbacks: `'Active Operation'` / `'High Stakes'`) as `ink` small-caps rows.
-  - **CTAs** (`liveUrl` / `sourceUrl`, still conditional): restyle as old-press buttons — `liveUrl` → **"VISIT THE EXHIBIT →"**, `sourceUrl` → **"READ THE LEDGER"** — bordered ink boxes, hover inverts to ink-on-cream or red. Same `target="_blank" rel="noreferrer"`, same conditional rendering.
-- All copy keywords (Confidential / Project File / Technical Briefing / Deployment Specs / Launch Project / View Source) are **rewritten into period press vocabulary** as above.
+```
+(max-width: 767px), (max-height: 600px) and (max-width: 950px)
+```
+- First clause: narrow width → phone portrait (and small windows).
+- Second clause: short **and** not-huge width → phone landscape (~874×402 hits this; a wide 1440×500 desktop window does not, because of the `max-width: 950px` guard).
+
+### 2. CSS custom variant (for pure-Tailwind components)
+Add to `src/index.css` (Tailwind v4 supports `@custom-variant`; no `tailwind.config.js` — respects the "do not add a config" rule):
+```css
+@custom-variant mobile {
+  @media (max-width: 767px), (max-height: 600px) and (max-width: 950px) {
+    @slot;
+  }
+}
+```
+Then in JSX use `mobile:` like any variant, e.g. `grid-cols-2 mobile:grid-cols-1`.
+
+### 3. JS hook `useIsMobile` (for inline-styled / conditionally-rendered parts)
+`GameMenu` needs to *conditionally render* the sidebar vs. the top-bar+overlay and to swap inline styles (bg image inset, clip-path). Use `useSyncExternalStore` over `matchMedia` (React-recommended pattern for external stores — no effect flash, no stale first paint):
+
+```ts
+// src/hooks/useIsMobile.ts
+import { useSyncExternalStore } from 'react'
+
+const QUERY = '(max-width: 767px), (max-height: 600px) and (max-width: 950px)'
+
+function subscribe(cb: () => void) {
+  const mql = window.matchMedia(QUERY)
+  mql.addEventListener('change', cb)
+  return () => mql.removeEventListener('change', cb)
+}
+
+export function useIsMobile() {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(QUERY).matches,
+    () => false, // CSR-only app; SSR fallback unused
+  )
+}
+```
+**Keep `QUERY` identical to the `@custom-variant` media string.** Add a comment in both files pointing at the other.
+
+---
+
+## File-by-file changes
+
+### 1. `index.html`
+- Add `viewport-fit=cover` to the viewport meta so `env(safe-area-inset-*)` works under the notch / Dynamic Island / home indicator:
+  ```html
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  ```
+  (Leave zoom enabled — no `maximum-scale`/`user-scalable=no`; that's an a11y anti-pattern.)
+
+### 2. `src/index.css`
+- Add the `@custom-variant mobile { ... }` block (above).
+- Optional: a small safe-area utility or just use arbitrary values inline (`pt-[env(safe-area-inset-top)]`).
+- `drop-cap`: consider a `mobile:` size reduction if the 3.5em cap crowds narrow columns (tune during build).
+- No token changes needed — the dark-overlay dim uses an inline rgba layer, not a new token.
+
+### 3. `src/components/GameMenu.tsx` — the big one
+Split into desktop (unchanged) vs. mobile branches driven by `useIsMobile()`.
+
+- **Root wrapper:** keep `relative h-screen w-screen overflow-hidden bg-rdr-dark`. On mobile switch flex direction to column so the top bar stacks above content: `flex mobile:flex-col` (or branch in JS).
+- **Background image div:**
+  - Desktop: unchanged (`right-0 w-[80%]`).
+  - Mobile: make it full-bleed (`inset-0 w-full`) so it reads as a backdrop, **plus a dim overlay** — an extra `absolute inset-0 z-0` div with `background: rgba(2,0,2,0.6)` (tune 0.5–0.7) for contrast. Both `pointer-events-none`.
+- **Desktop sidebar (`<aside>`) + seam div:** render **only when not mobile** (`{!isMobile && (...)}`). Keeps all the delicate clip-path / seam / texture code exactly as-is for desktop (no re-tuning, respects the don't-list).
+- **New: mobile top bar** (rendered when `isMobile`):
+  - Sticky top, full width, slim (~56px + safe-area). `pt-[env(safe-area-inset-top)]`.
+  - Left: "VIJIT KOHLI" (smaller than the 36px desktop label, ~20–24px).
+  - Right: hamburger button (3 lines or an icon), `aria-label="Open menu"`, `aria-expanded`.
+  - Semi-transparent dark bg so bg image peeks through; thin red bottom border for RDR2 flavor.
+- **New: mobile nav overlay** (rendered when `isMobile && menuOpen`), reusing the angled aesthetic:
+  - `fixed inset-0 z-50`, `animate-fade-in`.
+  - Panel with the **same clip-path slant + red gradient + paint/holes texture overlays** as the desktop sidebar (extract those decorative layers so both share them, or duplicate — keep it simple, duplication is fine for 2 layers). **Do not re-flip the clip-path** (keep `polygon(0 0, 75% 0, 100% 100%, 0 100%)` or a full-width-friendly variant; verify slant still looks right full-width).
+  - **No seam stroke** (see decision).
+  - Nav items: reuse `NavItem` but at a smaller size for 393px width (e.g. ~36–40px instead of 54px) — parametrize `NavItem` font-size via a prop or a `mobile:` class, keeping the jagged `paddingLeft` steps.
+  - Include `LINKEDIN` / `GITHUB` external links (same as desktop).
+  - Close on: tapping the ✕, tapping a nav item (then it also switches tab), tapping the backdrop, and `Escape`.
+  - **Body scroll-lock while open** (same technique as `ProjectGrid`: set `document.body.style.overflow = 'hidden'` in an effect, restore on cleanup). Respect safe areas top/bottom.
+- **State:** add `const [menuOpen, setMenuOpen] = useState(false)`. Selecting a tab sets `activeTab` **and** `setMenuOpen(false)`.
+- **Auto-close guard:** if the viewport crosses back to desktop while the overlay is open, force `menuOpen = false` (effect on `isMobile`) so a rotate-to-landscape→desktop transition can't leave a stuck overlay.
+- **`<main>` content window:** unchanged classes; on mobile it's full width (no sidebar sibling). Placeholder text for CERTS/BLOGS/ABOUT is `72px` — scale down on mobile (`text-[72px] mobile:text-[32px]`).
 
 ### 4. `src/components/ProjectGrid.tsx`
-- **No logic changes.** Optionally tweak the grid framing so cards read as clippings pinned to the dark board: keep `auto-rows-[calc(37.5vh-1.5rem)]`, `grid-cols-2`, `w-full`, `max-w-[75%]`, `m-auto` (the `w-full` is load-bearing — documented in PROJECT_SUMMARY). Maybe bump `gap` slightly so rotated cards don't overlap.
+- Grid: `grid-cols-2 mobile:grid-cols-1`.
+- Rows: desktop `auto-rows-[calc(40.5vh-1.5rem)]` is tuned for a 2×2 fill; on mobile single-column, switch to auto height with a min per card so `ProjectCard`'s `flex-1` photo still has room: `mobile:auto-rows-auto`.
+- Width/padding: `max-w-[81%]` → `mobile:max-w-full`; `p-6` → `mobile:p-4`; keep `w-full` (**load-bearing per project_summary — do not remove**) and `m-auto`.
+- The `overflow-y-auto` when modal closed already gives vertical scroll for a tall single column — good on mobile. No logic changes.
+
+### 5. `src/components/ProjectCard.tsx`
+- Single-column cards are wider; existing font sizes (32px headline, 15px kicker) are fine — spot-check, only shrink if needed.
+- Give mobile cards a real height so the `flex-1` halftone photo doesn't collapse under `auto-rows-auto`: add `mobile:min-h-[62vh]` (portrait) — tune. In landscape the short-height media clause still classifies as mobile; a `min-h` in `vh` stays proportional, verify it isn't absurdly tall.
+- Hover filters are `onMouseEnter/Leave` — no hover on touch, so cards stay in the default grayscale state (fine; tap opens the modal). No change needed, but note: don't rely on hover to convey anything essential.
+
+### 6. `src/components/CardView.tsx`
+- Backdrop/behavior unchanged (`fixed inset-0 z-100`, click-to-close, `stopPropagation`, Escape via ProjectGrid). Reduce outer padding: `p-8 mobile:p-3`.
+- Panel: `max-h-[88vh]` fine portrait; in landscape 88vh≈354px is tight — that's acceptable since body will scroll. Keep `max-w-7xl` (won't be hit on mobile).
+- **Body layout:** currently `flex` (two columns, each independently `overflow-y-auto`). On mobile:
+  - Stack: `flex mobile:flex-col`.
+  - Divider: `border-r-2` → `mobile:border-r-0 mobile:border-b-2` on the (now top) block.
+  - **Scroll:** stacked independent-scroll columns feel broken. Make the whole body one scroll container on mobile: body gets `mobile:overflow-y-auto`, and each column drops its own scroll (`overflow-y-auto mobile:overflow-visible`). Photo first, then article.
+- Masthead title `text-[52px]` → `mobile:text-[34px]`; deck line `16px` fine.
+- Photo `maxHeight: 28vh` (inline) — fine portrait; in landscape 28vh≈112px is small but OK. Optionally bump to `40vh` on mobile via a class instead of inline (or leave; tune during build).
+- Links block `grid-cols-2` — two bordered CTA cells at 393px are narrow but workable; keep 2-col, or `mobile:grid-cols-1` if cramped (decide visually). `min-h-18` stays.
+- Tech box + drop-cap article: fine; check drop-cap doesn't crowd (see index.css note).
+
+### 7. (Optional) extract shared decorative layers
+The paint-stroke + holes texture overlays appear in both the desktop sidebar and the mobile overlay. Optional tiny `SidebarTexture` component to avoid duplication. Not required — duplicating two `<div>`s is acceptable and lower-risk.
 
 ---
 
-## Assets
-**None required** for v1 — all texture (paper grain, halftone, torn edges) is CSS/SVG. If we later want richer realism, optional additions: a real torn-paper PNG mask, a coffee-stain/foxing PNG overlay, and a slab-serif `.woff2`. These are nice-to-haves, not blockers.
-
----
-
-## Risks / watch-outs
-- **`filter: url(#rough-paper)` on text** → wobbles letters. Mitigation: apply the displacement filter **only to the background paper layer**, keep content on a separate crisp `relative z-10` layer.
-- **Drop shadow + `overflow-hidden`** on the panel can clip the torn edge. Mitigation: let the torn-edge layer extend slightly (`inset: -2px`) inside the clip, or move `overflow` to an inner scroll container so the deckled border isn't cropped.
-- **Light cards over the dark right-side photo bg** — verify contrast/legibility; the paper should sit on the dark frontier photo nicely, but check the seam where sidebar meets content.
-- **Performance:** SVG displacement filters are GPU-cheap at this scale (a handful of elements) but avoid animating `baseFrequency`/`scale`. Animate only `transform`/`opacity`/`box-shadow` on hover.
-- Respect PROJECT_SUMMARY "do not do" list — none of this re-flips the sidebar clip-path/seam, resets nav `paddingLeft`, splits `isModalOpen`, bumps the tuned overlay opacities, or adds a `tailwind.config.js`. New theme tokens go in `@theme` (the sanctioned config location).
+## Edge cases / watch-outs
+- **Landscape = mobile:** verified by the `(max-height: 600px) and (max-width: 950px)` clause. Test rotate both ways; ensure the overlay auto-closes on the mobile↔desktop transition.
+- **Safe areas:** notch/Dynamic Island (top) and home indicator (bottom) — pad the top bar and overlay with `env(safe-area-inset-*)`. Needs `viewport-fit=cover` (step 1).
+- **Scroll-lock stacking:** the CardView modal and the nav overlay both lock body scroll — they won't be open at once, but confirm cleanup restores `overflow` correctly if one opens over the other's leftover state.
+- **`100vh` on iOS Safari:** the URL bar makes `100vh` taller than the visible area. Root uses `h-screen` (=100vh). If content gets cut under the toolbar, switch the mobile root to `h-dvh` (dynamic viewport height) — Tailwind v4 supports `h-dvh`. Flagged; apply if observed.
+- **Touch has no hover:** photo hover-recolor and CTA hover-fill won't fire on tap — acceptable, nothing critical depends on them.
+- **project_summary "do NOT" list respected:** no re-flip of sidebar clip-path or seam gradient (seam simply not rendered on mobile), no reset of nav `paddingLeft`, no bump of tuned opacities, no split of `isModalOpen`, no `tailwind.config.js` (custom variant lives in `@theme`/CSS), SVG rough filter still only on bg layers.
 
 ---
 
 ## Suggested build order
-1. `index.css` — add tokens, `#rough-paper` filter, helper utilities (`.paper-rough`, `.halftone`, `.deckle-shadow`, `.drop-cap`), `--font-serif`. Mount the hidden `<svg defs>` once.
-2. `ProjectCard.tsx` — rebuild as newspaper clipping; verify hover stays snappy and rotations are stable.
-3. `CardView.tsx` — rebuild as front-page broadsheet; verify scroll, close, CTAs, conditional rendering.
-4. (Optional) `ProjectGrid.tsx` — gap/framing tweak only.
-5. `tsc -b` typecheck + visual pass on Retina; tune `scale`, grain/halftone opacity, sepia amount, rotation range.
+1. `index.html` viewport-fit + `index.css` `@custom-variant mobile` + `useIsMobile` hook. (Foundation; verify `mobile:` classes and the hook both fire at the right sizes.)
+2. `GameMenu.tsx` — conditional sidebar vs. top-bar+overlay, dimmed full-bleed bg, `menuOpen` state, scroll-lock, auto-close guard.
+3. `ProjectGrid.tsx` — 1-col + auto rows + padding on mobile.
+4. `ProjectCard.tsx` — mobile min-height so photo doesn't collapse.
+5. `CardView.tsx` — stack columns, single scroll, size-downs.
+6. `tsc -b` typecheck, then device-test in Chrome DevTools iPhone Pro portrait + landscape (and a real device if possible). Tune sizes, dim opacity, safe-area padding, `h-dvh` if needed.
 
----
-
-## Open questions for the user
-1. **Masthead text** — use each project's own `title` as the paper name (per-project front pages), or one fixed masthead (e.g. "THE KOHLI GAZETTE") with the project title as the lead headline beneath it?
-2. **Photos** — commit to fully monochrome/sepia newsprint (most authentic), or keep a hint of color on hover?
-3. **Real slab-serif font** now, or ship with the Georgia/Times system stack and swap later?
-4. **`featured` stamp** — want a red "FEATURED"/wax stamp on the two real projects (needs a new optional `featured?` field), or keep all cards uniform?
+## Open questions
+1. **Top-bar bg** — semi-transparent dark (bg image peeks through) vs. solid `rdr-dark`? (Plan assumes semi-transparent.)
+2. **Overlay nav size** — target ~36–40px; confirm or give a preferred size for 393px width.
+3. **CardView CTAs on mobile** — keep 2-up or stack 1-column if they look cramped? (Decide visually during build.)

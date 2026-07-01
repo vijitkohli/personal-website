@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Keep this media string identical to QUERY in src/hooks/useIsMobile.ts */
+@custom-variant mobile {
+  @media (max-width: 767px), (max-height: 600px) and (max-width: 950px) {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: 'Chinese Rocks';
   src: url('/fonts/chinese_rocks/chinese rocks rg.otf') format('opentype');
