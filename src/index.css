@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Chinese Rocks';
+  src: url('/fonts/chinese_rocks/chinese rocks rg.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Chinese Rocks';
+  src: url('/fonts/Chinese Rocks Bold/Chinese Rocks Bold.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+}
+
+body {
+  font-weight: bold;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-rdr-surface);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-rdr-ink);
+  border: 2px solid var(--color-rdr-surface);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-rdr-red);
+}
+
+/* Newspaper card utilities */
+.paper-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.10;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  z-index: 20;
+}
+
+.halftone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+  background-image: radial-gradient(circle, #1C1610 1px, transparent 1px);
+  background-size: 4px 4px;
+  z-index: 5;
+}
+
+.drop-cap::first-letter {
+  font-family: var(--font-sans);
+  font-size: 3.5em;
+  font-weight: bold;
+  line-height: 0.8;
+  float: left;
+  margin-right: 0.08em;
+  margin-top: 0.05em;
+  color: var(--color-rdr-red);
+}
+
+@theme {
+  --font-sans: 'Chinese Rocks', system-ui, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+  --color-rdr-dark: #020002;      /* Main page background */
+  --color-rdr-surface: #0A0A0A;   /* Card/Panel background */
+  --color-rdr-ink: #2A2A2A;       /* Grid borders & dividing lines */
+  --color-rdr-cream: #FFFEFF;     /* Main body text & headings */
+  --color-rdr-dim: #9E9985;       /* Tech tags, dates, subtext */
+  --color-rdr-red: #B90303;       /* Sidebar background, hover states, accents */
+  --color-rdr-redDark: #BD081A;   /* Deep red for subtle background tints */
+  --color-rdr-gold: #FEAC01;      /* Accent gold */
+  /* Newspaper / poster tokens */
+  --color-paper: #1E1C19;
+  --color-paper-dark: #2A2723;
+  --color-paper-edge: #3A3630;
+  --color-ink-warm: #C8BFA8;
+  --color-ink-soft: #7A7468;
+}
