@@ -1,5 +1,4 @@
 import type { ProjectData } from '../data/projects'
-import { useIsMobile } from '../hooks/useIsMobile'
 
 export function CardView({
   project,
@@ -8,8 +7,6 @@ export function CardView({
   project: ProjectData
   onClose: () => void
 }) {
-  const isMobile = useIsMobile()
-
   return (
     <div
       onClick={onClose}
@@ -176,8 +173,8 @@ export function CardView({
 
               {/* Article body */}
               <div
-                className="drop-cap text-[19px] leading-relaxed mobile:text-[14px]"
-                style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink-warm)', textAlign: isMobile ? 'left' : 'justify' }}
+                className="drop-cap text-[19px] leading-relaxed whitespace-pre-line mobile:text-[14px]"
+                style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-ink-warm)', textAlign: 'left' }}
               >
                 {project.description}
               </div>
