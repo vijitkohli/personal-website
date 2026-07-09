@@ -62,13 +62,13 @@ export function ProjectCard({
           <img
             src={project.image}
             alt={project.title}
-            className="h-full w-full object-cover transition-all duration-200 ease-in-out"
+            className="h-full w-full object-contain object-top transition-all duration-200 ease-in-out"
             style={{
               filter: 'grayscale(1) sepia(0.4) contrast(1.15) brightness(0.92) saturate(0.2)',
             }}
             onMouseEnter={(e) => {
               ;(e.currentTarget as HTMLImageElement).style.filter =
-                'grayscale(0.3) sepia(0.25) contrast(1.1) brightness(0.95) saturate(0.6)'
+                'grayscale(0) sepia(0) contrast(1.05) brightness(1) saturate(1.1)'
             }}
             onMouseLeave={(e) => {
               ;(e.currentTarget as HTMLImageElement).style.filter =

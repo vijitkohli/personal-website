@@ -63,15 +63,11 @@ export function CardView({
             <div className="custom-scrollbar flex flex-[1.2] flex-col overflow-y-auto border-r-2 p-8 mobile:overflow-visible mobile:border-r-0 mobile:border-b-2 mobile:p-5" style={{ borderColor: 'var(--color-ink-warm)' }}>
 
               {/* Ink-printed photo */}
-              <div className="halftone relative mb-6" style={{ border: '3px solid var(--color-ink-warm)' }}>
+              <div className="relative mx-auto mb-6 w-fit max-w-full" style={{ border: '3px solid var(--color-ink-warm)' }}>
                 <img
-                  src={project.image}
+                  src={project.modalImage ?? project.image}
                   alt={project.title}
-                  className="w-full object-cover"
-                  style={{
-                    filter: 'grayscale(1) sepia(0.4) contrast(1.15) brightness(0.9) saturate(0.2)',
-                    maxHeight: '28vh',
-                  }}
+                  className="block max-h-[28vh] max-w-full"
                 />
                 <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 24px rgba(28,22,16,0.4)' }} />
               </div>
