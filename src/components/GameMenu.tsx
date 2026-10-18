@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ProjectGrid } from './ProjectGrid'
+import { About } from './About'
 import { useIsMobile } from '../hooks/useIsMobile'
 
-type Tab = 'PROJECTS' | 'CERTIFICATIONS' | 'BLOGS' | 'ABOUT'
+type Tab = 'PROJECTS' | 'ABOUT'
 
 const EXTERNAL_LINKS = [
   { label: 'LINKEDIN', href: 'https://linkedin.com/in/vijitkohli' },
@@ -131,23 +132,10 @@ export default function GameMenu() {
                 paddingLeft={0}
                 onClick={() => selectTab('PROJECTS')}
               />
-
-              <NavItem
-                label="CERTIFICATIONS"
-                active={activeTab === 'CERTIFICATIONS'}
-                paddingLeft={5}
-                onClick={() => selectTab('CERTIFICATIONS')}
-              />
-              <NavItem
-                label="BLOGS"
-                active={activeTab === 'BLOGS'}
-                paddingLeft={10}
-                onClick={() => selectTab('BLOGS')}
-              />
               <NavItem
                 label="ABOUT"
                 active={activeTab === 'ABOUT'}
-                paddingLeft={15}
+                paddingLeft={5}
                 onClick={() => selectTab('ABOUT')}
               />
 
@@ -157,8 +145,8 @@ export default function GameMenu() {
                   href={link.href}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ paddingLeft: 20 + i * 5 }}
-                  className="cursor-pointer pr-20 text-[54px] leading-15 uppercase tracking-wider text-rdr-dark hover:text-rdr-cream/75"
+                  style={{ paddingLeft: 10 + i * 5 }}
+                  className="cursor-pointer pr-20 text-[clamp(22px,calc(3.6vw-9px),54px)] leading-[1.11] uppercase tracking-wider text-rdr-dark hover:text-rdr-cream/75"
                 >
                   {link.label}
                 </a>
@@ -241,23 +229,9 @@ export default function GameMenu() {
                   />
                   <NavItem
                     mobile
-                    label="CERTIFICATIONS"
-                    active={activeTab === 'CERTIFICATIONS'}
-                    paddingLeft={5}
-                    onClick={() => selectTab('CERTIFICATIONS')}
-                  />
-                  <NavItem
-                    mobile
-                    label="BLOGS"
-                    active={activeTab === 'BLOGS'}
-                    paddingLeft={10}
-                    onClick={() => selectTab('BLOGS')}
-                  />
-                  <NavItem
-                    mobile
                     label="ABOUT"
                     active={activeTab === 'ABOUT'}
-                    paddingLeft={15}
+                    paddingLeft={5}
                     onClick={() => selectTab('ABOUT')}
                   />
 
@@ -267,7 +241,7 @@ export default function GameMenu() {
                       href={link.href}
                       target="_blank"
                       rel="noreferrer"
-                      style={{ paddingLeft: 20 + i * 5 }}
+                      style={{ paddingLeft: 10 + i * 5 }}
                       className="cursor-pointer pr-20 text-[38px] leading-11 uppercase tracking-wider text-rdr-dark hover:text-rdr-cream/75"
                     >
                       {link.label}
@@ -304,15 +278,7 @@ export default function GameMenu() {
 
       {/* Content window */}
       <main className="relative z-10 flex-1 overflow-hidden">
-        {activeTab === 'PROJECTS' ? (
-          <ProjectGrid />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <p className="text-[72px] uppercase tracking-wide text-rdr-dim mobile:text-[32px]">
-              [CONTENT WINDOW: {activeTab}]
-            </p>
-          </div>
-        )}
+        {activeTab === 'PROJECTS' ? <ProjectGrid /> : <About />}
       </main>
     </div>
   )
