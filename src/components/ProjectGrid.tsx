@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PROJECTS, type ProjectData } from '../data/projects'
-import { ProjectCard } from './ProjectCard'
+import { type ProjectData } from '../data/projects'
+import { FrontPage } from './FrontPage'
 import { CardView } from './CardView'
 
 export function ProjectGrid() {
-  const [selectedProject, setSelectedProject] = useState<ProjectData | null>(
-    null,
-  )
+  const [selectedProject, setSelectedProject] = useState<ProjectData | null>(null)
   const isModalOpen = selectedProject !== null
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const wasOpen = useRef(false)
 
-  // Scroll-lock + Escape-to-close while modal open.
+  const openProject = (project: ProjectData, trigger: HTMLButtonElement) => {
+    triggerRef.current = trigger
+    setSelectedProject(project)
+  }
+
   useEffect(() => {
     if (!isModalOpen) return
     const prevBody = document.body.style.overflow
@@ -25,27 +29,17 @@ export function ProjectGrid() {
     }
   }, [isModalOpen])
 
-  return (
-    <div
-      className={`flex h-full w-full ${isModalOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}
-    >
-      {/* 2 cols, each row ~half the viewport -> exactly 4 fill screen, scroll for more */}
-      <div className="m-auto grid w-full max-w-[81%] grid-cols-2 auto-rows-[calc(40.5vh-1.5rem)] gap-4 p-6 mobile:max-w-full mobile:grid-cols-1 mobile:auto-rows-auto mobile:p-4">
-        {PROJECTS.map((project) => (
-          <ProjectCard
-            key={project.id}
-            project={project}
-            onClick={setSelectedProject}
-          />
-        ))}
-      </div>
+  useEffect(() => {
+    if (wasOpen.current && !isModalOpen) triggerRef.current?.focus()
+    wasOpen.current = isModalOpen
+  }, [isModalOpen])
 
-      {isModalOpen &&
+  return (
+    <div className="h-full" inert={isModalOpen || undefined}>
+      <FrontPage onOpen={openProject} />
+      {selectedProject &&
         createPortal(
-          <CardView
-            project={selectedProject}
-            onClose={() => setSelectedProject(null)}
-          />,
+          <CardView project={selectedProject} onClose={() => setSelectedProject(null)} />,
           document.body,
         )}
     </div>
