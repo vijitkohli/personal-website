@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ProjectData } from '../data/projects'
 
 export function CardView({
@@ -7,6 +8,34 @@ export function CardView({
   project: ProjectData
   onClose: () => void
 }) {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const titleId = `story-title-${project.id}`
+
+  useEffect(() => {
+    const panel = panelRef.current
+    closeRef.current?.focus()
+    if (!panel) return
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return
+      const items = [...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    panel.addEventListener('keydown', onKey)
+    return () => panel.removeEventListener('keydown', onKey)
+  }, [])
+
   return (
     <div
       onClick={onClose}
@@ -14,9 +43,13 @@ export function CardView({
       style={{ backgroundColor: 'rgba(2,0,2,0.92)', backdropFilter: 'blur(6px)' }}
     >
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
         className="relative flex h-full max-h-[88vh] w-full max-w-7xl flex-col overflow-hidden"
-        style={{ backgroundColor: 'var(--color-paper)', boxShadow: '0 30px 80px rgba(0,0,0,0.8)' }}
+        style={{ backgroundColor: 'var(--color-paper)', boxShadow: '0 18px 48px rgba(0,0,0,0.55)' }}
       >
         {/* All content */}
         <div className="relative flex h-full flex-col overflow-hidden">
@@ -25,19 +58,22 @@ export function CardView({
           <div className="relative border-b-4 px-10 pt-5 pb-4" style={{ borderColor: 'var(--color-ink-warm)' }}>
             {/* Close button — absolute top-right */}
             <button
+              ref={closeRef}
+              type="button"
               onClick={onClose}
-              className="absolute top-4 right-6 cursor-pointer opacity-60 transition-opacity hover:opacity-100"
+              className="absolute top-3 right-4 flex h-11 w-11 cursor-pointer items-center justify-center opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{ outlineColor: 'var(--color-ink-warm)' }}
               aria-label="Close"
             >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <line x1="2" y1="2" x2="18" y2="18" stroke="var(--color-ink-warm)" strokeWidth="2.5" strokeLinecap="round"/>
                 <line x1="18" y1="2" x2="2" y2="18" stroke="var(--color-ink-warm)" strokeWidth="2.5" strokeLinecap="round"/>
-                <rect x="1" y="1" width="18" height="18" rx="1" stroke="var(--color-ink-soft)" strokeWidth="1" fill="none"/>
               </svg>
             </button>
 
             {/* Masthead title */}
             <h2
+              id={titleId}
               className="text-center text-[52px] uppercase leading-none tracking-widest mobile:text-[34px]"
               style={{ color: 'var(--color-ink-warm)' }}
             >
@@ -94,24 +130,19 @@ export function CardView({
                 </div>
               )}
 
-              {/* Links — deployed (left) + source (right), one container */}
-              <div className="mt-auto grid grid-cols-2 gap-3 pt-6">
+              {(project.liveUrl || project.sourceUrl) && (
+              <div className="mt-auto flex gap-3 pt-6">
                 {project.liveUrl && (
                   <a
                     href={project.liveUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex min-h-18 items-center justify-center gap-3 border-2 px-4 text-center transition-all duration-200 mobile:min-h-14 mobile:gap-2 mobile:px-2"
-                    style={{ borderColor: 'var(--color-rdr-red)', color: 'var(--color-rdr-red)' }}
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget as HTMLAnchorElement
-                      el.style.backgroundColor = 'var(--color-rdr-red)'
-                      el.style.color = 'var(--color-paper)'
-                    }}
-                    onMouseLeave={(e) => {
-                      const el = e.currentTarget as HTMLAnchorElement
-                      el.style.backgroundColor = ''
-                      el.style.color = 'var(--color-rdr-red)'
+                    className="flex min-h-18 flex-1 items-center justify-center gap-3 border-2 px-4 text-center transition-opacity duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 mobile:min-h-14 mobile:gap-2 mobile:px-2"
+                    style={{
+                      borderColor: 'var(--color-rdr-red)',
+                      backgroundColor: 'var(--color-rdr-red)',
+                      color: 'var(--color-rdr-cream)',
+                      outlineColor: 'var(--color-ink-warm)',
                     }}
                   >
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="mobile:h-4 mobile:w-4">
@@ -130,18 +161,7 @@ export function CardView({
                     href={project.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex min-h-18 items-center justify-center gap-3 border-2 px-4 text-center transition-all duration-200 mobile:min-h-14 mobile:gap-2 mobile:px-2"
-                    style={{ borderColor: 'var(--color-ink-warm)', color: 'var(--color-ink-warm)' }}
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget as HTMLAnchorElement
-                      el.style.backgroundColor = 'var(--color-ink-warm)'
-                      el.style.color = 'var(--color-paper)'
-                    }}
-                    onMouseLeave={(e) => {
-                      const el = e.currentTarget as HTMLAnchorElement
-                      el.style.backgroundColor = ''
-                      el.style.color = 'var(--color-ink-warm)'
-                    }}
+                    className="flex min-h-18 flex-1 items-center justify-center gap-3 border-2 border-ink-warm px-4 text-center text-ink-warm transition-colors duration-200 hover:bg-ink-warm hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-warm mobile:min-h-14 mobile:gap-2 mobile:px-2"
                   >
                     <svg width="26" height="26" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" className="mobile:h-4 mobile:w-4">
                       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/>
@@ -154,6 +174,7 @@ export function CardView({
                   </a>
                 )}
               </div>
+              )}
             </div>
 
             {/* Right col — article + CTAs */}
