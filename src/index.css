@@ -115,6 +115,19 @@ body {
   filter: grayscale(0.15) sepia(0.18) contrast(1.05) brightness(0.98) saturate(0.8);
 }
 
+.issue ::selection {
+  background: var(--color-rdr-red);
+  color: var(--color-rdr-cream);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story h1,
+  .story h2,
+  .plate {
+    transition: none;
+  }
+}
+
 .drop-cap::first-letter {
   font-family: var(--font-sans);
   font-size: 3.5em;
