@@ -28,7 +28,7 @@ function NavItem({
       onClick={onClick}
       style={{ paddingLeft }}
       className={`flex cursor-pointer items-center gap-2 pr-20 text-left uppercase tracking-wider transition-colors ${
-        mobile ? 'text-[38px] leading-11' : 'text-[54px] leading-15'
+        mobile ? 'text-[38px] leading-11' : 'text-[clamp(22px,calc(3.6vw-9px),54px)] leading-[1.11]'
       } ${active ? 'text-rdr-cream' : 'text-rdr-dark hover:text-rdr-cream/75'}`}
     >
       {label}
@@ -120,7 +120,7 @@ export default function GameMenu() {
             }}
           >
             <SidebarTexture />
-            <div className="relative z-10 mb-8 pr-20 text-[36px] uppercase tracking-widest text-rdr-cream/70">
+            <div className="relative z-10 mb-8 pr-20 text-[clamp(18px,calc(2.6vw-5px),36px)] uppercase tracking-widest text-rdr-cream/70">
               Vijit Kohli
             </div>
 
