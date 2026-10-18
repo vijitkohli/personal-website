@@ -42,7 +42,7 @@ Dark palette — inverted from the original beige, now warm dark gray to complem
 
 ### Fonts
 - `--font-sans` = `'Chinese Rocks'` (custom, two real `@font-face` weights — Regular from `public/fonts/chinese_rocks/`, Bold from `public/fonts/Chinese Rocks Bold/`). `body { font-weight: bold }` so bold is default everywhere. **No synthetic bold.**
-- `--font-serif` = `Georgia, 'Times New Roman', serif` — used for article body, captions, labels in ProjectCard and CardView.
+- `--font-serif` = `Georgia, 'Times New Roman', serif` — article body, decks, folios. Front-page serif is `font-normal` so it isn't the site's default bold.
 
 ### Custom CSS utilities
 - `.animate-fade-in` — keyframe fade for modal
@@ -50,6 +50,9 @@ Dark palette — inverted from the original beige, now warm dark gray to complem
 - `.paper-grain::after` — SVG fractalNoise noise overlay (opacity 0.10, mix-blend-mode multiply) for aged paper texture on cards
 - `.halftone::before` — radial-gradient dot screen (opacity 0.12, mix-blend-mode multiply) for newsprint photo effect
 - `.drop-cap::first-letter` — Chinese Rocks font, 3.5em, float left, rdr-red color — used on article body in CardView
+- `.story` — reset for each front-page story button. Focus ring is ink-warm, inset. Hover/focus turns that story's `h1`/`h2` to `rdr-cream`.
+- `.plate` — resting grayscale+sepia on front-page photos. Hover and `:focus-visible` on `.story` ease the filter back toward color. No `onMouseEnter` handlers.
+- `.issue ::selection` — red background, cream text.
 
 ## Layout — `src/components/GameMenu.tsx`
 
@@ -63,9 +66,35 @@ Root component, rendered by `App.tsx`. Two-pane layout:
   - Each item has its own `paddingLeft` (0, 5, 10, 15px steps) for jagged left-indent. **Do not reset paddingLeft on active items** — reverted once already.
   - Active: `text-rdr-cream`. Inactive: `text-rdr-dark`. Hover: `text-rdr-cream/75`.
   - No sub-dropdown. Clicking PROJECTS just sets `activeTab = 'PROJECTS'`.
-- **Content window** (`<main>`, `relative z-10 flex-1`): renders `<ProjectGrid />` for PROJECTS tab, placeholder text for others. **No bg on `<main>`** — background image shows through.
+- **Content window** (`<main>`, `relative z-10 flex-1 overflow-hidden`): renders `<ProjectGrid />` for PROJECTS tab, placeholder text for others. **No bg on `<main>`** — background image shows through.
+- **Why the menu covers the paper:** the aside's flex box is the full `28%` even though the clip only paints a diagonal (75% of that box at the top, 100% at the bottom). `<main>` therefore starts at the right edge of the unclipped box. The seam is a sibling at `z-20` (`left: 25.55%`, `width: 20vw`, `translateX(-50%) rotate(-6deg)`, stroke bitmap `180px` wide). Main is only `z-10`, and the sheet's left padding is `12px`. The stroke paints across the paper's left edge. Top of the screen shows a wedge of landscape inside the clipped-away part of the aside; bottom of the screen has the seam and the wide end of the red panel sitting on the type. That join is the polish job. Do not fix it by raising the paper above the seam.
 
-## Projects — the main recent work
+## Projects — current front page
+
+The 2×2 card grid and `ProjectCard.tsx` are gone. PROJECTS renders one newspaper that fills `<main>`.
+
+### Files
+
+- `src/components/ProjectGrid.tsx` — `selectedProject` state. `isModalOpen` is **derived** (`selectedProject !== null`). Do not split it into its own `useState`. Scroll-lock + Escape. On open, stores the clicked `<button>` in `triggerRef` and restores focus to it after close. While open, the sheet wrapper is `inert`. Modal via `createPortal(<CardView/>, document.body)`.
+- `src/components/FrontPage.tsx` — the sheet. Four stories, hardcoded by id: `focusforge` lead, `presto-frontend` brief, `e2ee-chat` picture, `climate-intelligence` listings. A missing id renders nothing.
+- `src/components/CardView.tsx` — the article. Unchanged masthead. See Modal below.
+
+### Sheet — `FrontPage.tsx`
+
+One paper, torn once. Filter `id="rough-issue"` (`baseFrequency 0.012`, `seed 4`, `scale 12`) sits only on the background div, with `box-shadow: 8px 14px 32px rgba(0,0,0,0.5)`. Grain is the sibling `.paper-grain` layer. Content is `z-10` and is not filtered.
+
+Outer scroller: `px-3 pt-3`, bottom padding respects the safe area. The sheet is a flex child (`min-h-full flex-1`) so the grid fills the pane. `@container` on `.issue`. At `@[42rem]` (the pane, not the viewport) the grid is `1.62fr 1fr` columns and `1fr 1.08fr` rows. Narrower than that, the four stories stack in the same order and the pane scrolls. Do not switch this to the viewport `mobile:` breakpoint; the sidebar already eats 28%.
+
+Each story is a `<button class="story">`. Accessible name is `Open {title}, {category}`. Images are `alt=""`. Headlines are Chinese Rocks, uppercase. Decks, ledes, and folios are Georgia, normal weight, sentence case. Folio is category on the left and year on the right, under a hairline. No red label above a headline.
+
+| Role | Id | What it is now |
+|---|---|---|
+| Lead | `focusforge` | `h1` across the cell, short red rule + hairline (max 14rem), two paragraphs of `description` (`line-clamp-8`), pull quote of `tagline` in the right column. Folio pinned to the bottom. A local image (`src` starts with `/`) replaces the pull quote. The picsum URL does not. |
+| Brief | `presto-frontend` | `h2`, italic tagline, then the landing screenshot as a `flex-1` plate, `object-cover` centered. |
+| Picture | `e2ee-chat` | Image bleeds to the cell (`object-cover object-top`). Title and folio sit on a solid paper band at the bottom. |
+| Listings | `climate-intelligence` | Image is a top strip (`h-[42%]` at the wide breakpoint, `object-[center_36%]`). Title, a rule, italic tagline, clamped first paragraph, folio. |
+
+Plates use `.halftone` plus `.plate`.
 
 ### Data — `src/data/projects.ts`
 
@@ -74,70 +103,43 @@ interface ProjectData {
   id: string
   title: string
   year: string
-  category: string       // card kicker (red, above headline)
-  image: string          // card photo + modal photo
-  tagline?: string       // modal deck line (italic, under masthead title)
-  description: string    // modal article body text
+  category: string       // folio line, not a label above the headline
+  image: string          // front-page plate + modal photo (unless modalImage set)
+  modalImage?: string    // modal photo override
+  tagline?: string       // pull quote on the lead; deck under other headlines; modal deck
+  description: string    // modal article; lead uses the first two paragraphs
   tech: string[]         // modal tech list (bullet-separated)
-  status?: string        // unused in UI currently (was in "The Dispatch" box, now removed)
-  priority?: string      // unused in UI currently
-  liveUrl?: string       // renders "Live Site" CTA if present
-  sourceUrl?: string     // renders "Source Code" CTA if present
+  status?: string        // unused in UI (was in "The Dispatch" box, now removed)
+  priority?: string      // unused in UI
+  liveUrl?: string       // "Live Site" only when the value is http(s)
+  sourceUrl?: string     // "Source Code" only when the value is http(s)
   screenshots?: string[] // optional extra gallery images in CardView left col
 }
 ```
 
-**Filled:**
-1. `focusforge` — "Focus Forge", Electron desktop app, `sourceUrl: 'https://github.com/vijitkohli/uni-agent'`, `liveUrl: '#'` (placeholder, no real deployed URL — Electron app).
-2. `presto-frontend` — "Presto", React slides.com clone, no liveUrl/sourceUrl.
+`#` is not a link. `CardView` drops it. Front page treats an image as real only when `image` starts with `/`.
 
-**Stubs** (`project-three`, `project-four`) — fake data, `picsum.photos` images, `liveUrl`/`sourceUrl` are `'#'`. **Waiting on real data from user.**
-
-### Grid — `src/components/ProjectGrid.tsx`
-
-- `selectedProject` state (`isModalOpen` is **derived** — don't split into two states).
-- 2-column grid: `grid-cols-2 auto-rows-[calc(40.5vh-1.5rem)] gap-4 p-6`, capped at `max-w-[81%]`, centered. **`w-full` on the grid is load-bearing** — cards have no intrinsic width, removing it collapses the grid.
-- Scroll-lock + Escape-to-close in `useEffect`. Modal via `createPortal(<CardView/>, document.body)`.
-
-### Card — `src/components/ProjectCard.tsx`
-
-Newspaper clipping aesthetic. No tilt/rotation. Structure:
-1. **Inline SVG filter** per card (`id="rough-{project.id}"`) — `feTurbulence` + `feDisplacementMap` at `scale=8` for torn-paper edge wobble.
-2. **Bg layer** (`absolute inset-0 z-0`): `--color-paper` fill + the rough SVG filter + inset box-shadow. Filter applied here only — content stays crisp.
-3. **Grain overlay** (`paper-grain absolute inset-0 z-0`).
-4. **Content** (`relative z-10 flex h-full flex-col p-5`):
-   - **Kicker row**: `project.category` in red serif 15px, tracking `0.12em`. No year. Border-bottom rule in ink-warm.
-   - **Headline**: `project.title`, Chinese Rocks 32px, ink-warm.
-   - **Photo block**: `halftone` class, border in ink-warm. Image default filter: `grayscale(1) sepia(0.4) contrast(1.15) brightness(0.92) saturate(0.2)`. Hover filter (onMouseEnter/Leave on `<img>`): `grayscale(0.3) sepia(0.25) contrast(1.1) brightness(0.95) saturate(0.6)`.
-   - **Caption**: centered, 10px, italic, uppercase, `{project.tagline ?? project.category}`, no "Fig." prefix.
+1. `focusforge` — "Focus Forge", 2026, Electron. `image` is still `picsum.photos`, so the lead has no plate. `sourceUrl` is the GitHub repo. `liveUrl` is `#`.
+2. `presto-frontend` — "Presto", 2026. `image` `/presto_landing_page.png`, `modalImage` `/presto_slide_deck.png`. Live: `https://presto-frontend-flame.vercel.app/dashboard`. Source: `https://github.com/vijitkohli/presto-frontend`.
+3. `e2ee-chat` — "E2EE Chat Platform", 2024. `image` `/E2EE_main.png` (a marketing page, not a terminal). `sourceUrl` is `#`. No `liveUrl`.
+4. `climate-intelligence` — "Artemis IQ", 2024. `image` `/artemis_landing.png`, `modalImage` `/artemis_result.png`. Both URLs are `#`.
 
 ### Modal — `src/components/CardView.tsx`
 
-Broadsheet front-page aesthetic. `fixed inset-0 z-100`, `animate-fade-in`, click backdrop to close, `stopPropagation` on inner panel.
+Broadsheet article. `fixed inset-0 z-100`, `animate-fade-in`, click backdrop to close, `stopPropagation` on the panel.
 
-**Panel**: `max-h-[88vh] max-w-7xl`, `backgroundColor: --color-paper`, large drop shadow. No SVG filter, no torn-paper effect — plain bg only.
+**Panel**: `role="dialog"`, `aria-modal="true"`, labelled by the masthead `h2`. `max-h-[88vh] max-w-7xl`, paper background, offset shadow `0 18px 48px rgba(0,0,0,0.55)`. No torn-paper filter. On open, focus moves to Close. Tab cycles inside the panel. Escape is handled in `ProjectGrid`.
 
 **Masthead** (`border-b-4` in ink-warm):
-- Close button: absolute top-right, SVG cross icon (ink-warm lines + ink-soft rect border).
-- `project.title` in Chinese Rocks 52px, centered, all-caps, ink-warm.
-- `project.tagline` as italic serif deck line below (if present).
+- Close: `h-11 w-11` hit area, top-right, two ink-warm strokes, no box around the icon. Focus ring in ink-warm.
+- `project.title` in Chinese Rocks 52px, centered, all-caps, ink-warm. 34px on the mobile breakpoint.
+- `project.tagline` as italic serif deck, quoted, under the title.
 
-**Body** — two-column flex:
+**Left col**: photo (`modalImage ?? image`) in a 3px ink frame, optional screenshots, then a `flex` row of only the real links. Live Site is a filled red control with cream type. Source Code is an ink outline that fills ink-warm on hover. One real link grows to the row width. Zero real links omits the row. Focus Forge therefore shows Source Code only. Presto shows both.
 
-**Left col** (`flex flex-col flex-[1.2] p-8`, border-right in ink-warm):
-- Ink-printed photo: `halftone` class, border, `mb-6`, grayscale+sepia filter, inset vignette shadow. No "Confidential" banner. No caption text.
-- Optional screenshots grid (2-col, if `project.screenshots` present).
-- **Links block** (`mt-auto grid grid-cols-2 gap-3 pt-6`): two equal-width bordered cells, `min-h-18`, centered content with icon + label.
-  - Left cell: Live Site (globe icon, rdr-red border, hover fills red).
-  - Right cell: Source Code (GitHub octocat icon, ink-warm border, hover fills ink-warm).
-  - Each conditionally rendered — only shows if `liveUrl`/`sourceUrl` present.
+**Right col**: kicker is still the literal string "Technical Briefing" (red, 18px). Article is `drop-cap`, Georgia, 19px, ink-warm, `whitespace-pre-line`. Tech list is one bordered box, items separated by `•`.
 
-**Right col** (`flex flex-col flex-1 p-8`):
-- **Kicker**: "Technical Briefing", rdr-red, serif, 18px, tracking `0.15em`.
-- **Article body**: `drop-cap` class, serif, 19px, ink-warm, justified.
-- **Tech list** (`mt-auto min-h-18 border-2 p-5`, ink-warm border): tech items separated by `•` bullets (ink-soft color), centered, 14px uppercase serif. No individual chip borders.
-
-Both bottom blocks (`mt-auto`) are pinned to the bottom of their flex columns so link box and tech box align horizontally. Both use `min-h-18` for consistent height.
+Both bottom blocks use `mt-auto` and `min-h-18`. The masthead itself was left alone on purpose.
 
 ## Assets — `public/`
 
@@ -149,17 +151,57 @@ Both bottom blocks (`mt-auto`) are pinned to the bottom of their flex columns so
 - `fonts/chinese_rocks/` (Regular) and `fonts/Chinese Rocks Bold/` (Bold) — both wired in `index.css`.
 
 ## Things to NOT do without explicit re-confirmation
-- Don't re-flip sidebar clip-path or seam gradient direction.
+- Don't re-flip sidebar clip-path or seam gradient direction. Don't regenerate the seam or the paint texture.
 - Don't reset `paddingLeft` to 0 on active nav items.
 - Don't bump gradient/overlay opacities back up.
 - Don't split `isModalOpen` back into its own `useState`.
 - Don't add a `tailwind.config.js`.
 - Don't apply the SVG rough/displacement filter to text or content layers — only ever to the background div.
-- Don't add back "The Dispatch" status/priority box, "Confidential" banner, or photo caption text — all intentionally removed.
+- Don't add back "The Dispatch" status/priority box, "Confidential" banner, or a "Fig." caption.
+- Don't put a red category label back above a headline.
+- Don't return to four equal cards. The page is one sheet.
+- Don't raise the newspaper's z-index over the seam to hide the overlap. The sheet moves; the seam stays.
 
-## Pending / next steps
-1. Real data for `project-three` and `project-four` stubs.
-2. Real `image` URLs for all 4 projects (currently all `picsum.photos` placeholders).
-3. Real `liveUrl` for Focus Forge if/when one exists (currently `'#'` placeholder).
-4. `sourceUrl` for Presto if the repo is public.
-5. CERTIFICATIONS/BLOGS/ABOUT tabs have no real content yet.
+## Next agent — refine this newspaper
+
+The structure is accepted. The join is not. It should look like one printed sheet tucked against the painted seam, with the landscape as a thin even margin, and no type or plate crossing either the tear or the menu.
+
+Read `GameMenu.tsx` (aside, seam) and `FrontPage.tsx` (sheet) together before editing. Check a wide desktop and a window near 1100px, where `min-w-65` makes the sidebar a larger share of the screen. Also check the stacked pane under `@[42rem]`.
+
+### 1. Get the menu off the paper
+
+The overlap is the seam, not a random z-index bug. See "Why the menu covers the paper" above.
+
+- Keep the clip-path, the seam asset, its `-6deg` rotation, and its gradient.
+- Inset the sheet so the torn left edge, including `scale 12` displacement and the filter's `-3%` region, clears the seam's painted pixels for the full height.
+- A single left padding will not do this. The sidebar is narrow at the top and full width at the bottom, so a constant gutter leaves a hole at the top or still covers the E2EE band at the bottom. The sheet's left edge needs to follow that same diagonal (a clip, a skew on the margin, or equivalent), with the type inset again inside the tear.
+- After the move, a sliver of `rdr2_bg_upscaled.jpg` should show between the seam and the tear from top to bottom. The stroke should sit in that gutter, not across "FOCUS FORGE" or the picture band.
+- The rectangular `box-shadow` on the filtered paper reads as a second box under the seam. Keep a shadow only if it follows the tear. A hard offset rectangle goes.
+
+### 2. Stop the sections colliding with the tear and each other
+
+- Column rules currently run to the edge of the grid and disappear into the displacement. Stop them inside a margin so each rule meets paper, not the wobble.
+- The picture band (E2EE title + folio) is the usual victim at the bottom-left. Give it padding past the tear and past the seam. The title must be fully on the paper band, not on the screenshot and not under the menu.
+- The lead's left column is a short lede with a folio shoved to the bottom by `mt-auto`, so a dead gap opens under the paragraphs whenever the row is tall. The pull quote should share that column's vertical rhythm (centered in the leftover space is the current attempt; it still looks unfinished). Fill the column or shorten the row. Do not leave a floating folio.
+- Presto's plate is `flex-1` + `object-cover` inside a tall cell, so the crop is mostly the landing page's empty cream, then a heavy halftone. Crop to the wordmark. The plate should not be an empty frame.
+- Artemis is acceptable as a top strip plus classified lines. The paragraph still clamps mid-sentence (`line-clamp`). End on a whole sentence or drop the clamped paragraph and keep the tagline.
+- Folio type is 13px ink-warm. Keep it that light color or lighter only if contrast on `#1E1C19` stays at least 4.5:1. Do not put small red type on the paper (`#B90303` on `#1E1C19` fails). Red stays a rule or a large fill.
+
+### 3. Make the printing agree
+
+- One tear for the whole sheet. Do not go back to a per-card filter.
+- If `scale` changes, re-measure the content inset. The wobble must not eat glyphs.
+- Resting photos stay halftone and sepia. The hover/focus ease toward color already lives in `.plate`. The part of the screenshot that identifies the project (Presto wordmark, E2EE headline, Artemis "perfect world") has to be recognizable in the resting state.
+- Modal photos are full color. That difference is fine. The front-page crop and the modal crop should still be the same product.
+- When a real Focus Forge image exists (a file under `public/`, path starting with `/`), the lead's right column becomes that plate and the pull quote leaves. Do not block the polish on that asset, and do not put the picsum mountain back.
+
+### 4. Leave these alone unless the join forces a one-line change
+
+- Sidebar textures, opacities, nav indent, Chinese Rocks on the menu.
+- Story buttons, dialog focus trap, focus return, `inert` on the sheet, and hiding `#` links. Re-test Escape and a keyboard open after any layout shift, because the trigger has to remain the story button.
+- Modal masthead (52px title, italic deck). The "Technical Briefing" kicker can change later; it is not this pass.
+- CERTIFICATIONS, BLOGS, and ABOUT. They still render `[CONTENT WINDOW: …]`.
+
+### Done when
+
+On a wide desktop the seam and the tear are parallel, nothing from the menu paints on a headline or a plate, and the four departments still read as one issue: lead, brief, picture, listings. Narrow the window until the pane stacks and confirm the same stories scroll in that order with no `62vh` empty frames.
