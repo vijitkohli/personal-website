@@ -102,6 +102,41 @@ function Lead({
   )
 }
 
+function Brief({
+  project,
+  onOpen,
+}: {
+  project: ProjectData
+  onOpen: (project: ProjectData, trigger: HTMLButtonElement) => void
+}) {
+  return (
+    <StoryButton project={project} onOpen={onOpen} className="h-auto @[42rem]:h-full">
+      <div className="flex h-full min-h-0 flex-col px-4 py-3 @[42rem]:px-4 @[42rem]:py-4">
+        <h2 className="text-[clamp(1.7rem,3.2cqi,2.25rem)] leading-none tracking-[0.03em] uppercase">
+          {project.title}
+        </h2>
+        {project.tagline && (
+          <p
+            className="mt-2 line-clamp-2 text-[15px] leading-snug font-normal italic"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            {project.tagline}
+          </p>
+        )}
+        {isLocalImage(project.image) && (
+          <div
+            className="halftone relative mt-3 aspect-video w-full overflow-hidden border @[42rem]:aspect-auto @[42rem]:min-h-0 @[42rem]:flex-1"
+            style={{ borderColor: 'var(--color-ink-warm)' }}
+          >
+            <img src={project.image} alt="" className="plate h-full w-full object-cover object-center" />
+          </div>
+        )}
+        <Folio project={project} />
+      </div>
+    </StoryButton>
+  )
+}
+
 export function FrontPage({
   onOpen,
 }: {
@@ -109,8 +144,9 @@ export function FrontPage({
 }) {
   const byId = Object.fromEntries(PROJECTS.map((project) => [project.id, project]))
   const lead = byId.focusforge
+  const brief = byId['presto-frontend']
 
-  if (!lead) return null
+  if (!lead || !brief) return null
 
   return (
     <div className="flex h-full flex-col overflow-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -136,6 +172,7 @@ export function FrontPage({
 
         <div className="relative z-10 flex min-h-full flex-1 flex-col">
           <Lead project={lead} onOpen={onOpen} />
+          <Brief project={brief} onOpen={onOpen} />
         </div>
       </div>
     </div>
