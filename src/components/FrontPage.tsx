@@ -172,6 +172,61 @@ function Picture({
   )
 }
 
+function Listings({
+  project,
+  onOpen,
+}: {
+  project: ProjectData
+  onOpen: (project: ProjectData, trigger: HTMLButtonElement) => void
+}) {
+  return (
+    <StoryButton project={project} onOpen={onOpen} className="h-auto @[42rem]:h-full">
+      <div className="flex h-full min-h-0 flex-col">
+        {isLocalImage(project.image) && (
+          <div className="halftone relative h-32 w-full shrink-0 overflow-hidden border-b @[42rem]:h-[42%]" style={{ borderColor: 'var(--color-ink-warm)' }}>
+            <img
+              src={project.image}
+              alt=""
+              className="plate h-full w-full object-cover object-[center_36%]"
+            />
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1 flex-col px-4 py-3 @[42rem]:py-3">
+          <h2 className="text-[clamp(1.35rem,2.2cqi,1.75rem)] leading-none tracking-[0.03em] uppercase">
+            {project.title}
+          </h2>
+          <div
+            className="mt-2 mb-2 h-px w-full"
+            style={{ backgroundColor: 'var(--color-ink-warm)' }}
+            aria-hidden="true"
+          />
+          {project.tagline && (
+            <p
+              className="text-[15px] leading-snug font-normal italic"
+              style={{ fontFamily: 'var(--font-serif)' }}
+            >
+              {project.tagline}
+            </p>
+          )}
+          <p
+            className="mt-2 line-clamp-3 text-[14px] leading-[1.4] font-normal @[42rem]:line-clamp-4"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            {opening(project.description)}
+          </p>
+          <div
+            className="mt-auto flex items-baseline justify-between gap-3 border-t pt-2 text-[13px] font-normal"
+            style={{ borderColor: 'var(--color-ink-warm)', fontFamily: 'var(--font-serif)' }}
+          >
+            <span>{project.category}</span>
+            <span>{project.year}</span>
+          </div>
+        </div>
+      </div>
+    </StoryButton>
+  )
+}
+
 export function FrontPage({
   onOpen,
 }: {
@@ -181,8 +236,9 @@ export function FrontPage({
   const lead = byId.focusforge
   const brief = byId['presto-frontend']
   const picture = byId['e2ee-chat']
+  const listings = byId['climate-intelligence']
 
-  if (!lead || !brief || !picture) return null
+  if (!lead || !brief || !picture || !listings) return null
 
   return (
     <div className="flex h-full flex-col overflow-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -210,6 +266,7 @@ export function FrontPage({
           <Lead project={lead} onOpen={onOpen} />
           <Brief project={brief} onOpen={onOpen} />
           <Picture project={picture} onOpen={onOpen} />
+          <Listings project={listings} onOpen={onOpen} />
         </div>
       </div>
     </div>
