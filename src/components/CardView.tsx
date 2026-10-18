@@ -191,7 +191,7 @@ export function CardView({
               {/* Kicker */}
               <span
                 className="mb-2 block text-[18px] uppercase tracking-[0.15em]"
-                style={{ color: 'var(--color-rdr-red)', fontFamily: 'var(--font-serif)' }}
+                style={{ color: 'var(--color-ink-warm)', fontFamily: 'var(--font-serif)' }}
               >
                 Technical Briefing
               </span>
