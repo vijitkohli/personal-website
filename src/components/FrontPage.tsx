@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { PROJECTS, type ProjectData } from '../data/projects'
+import { Sheet } from './Sheet'
 
-function opening(text: string, count = 1) {
+function paragraphs(text: string, count: number) {
   return text
     .split('\n')
     .map((part) => part.trim())
     .filter(Boolean)
     .slice(0, count)
-    .join('\n\n')
 }
 
 function isLocalImage(src: string) {
@@ -70,12 +70,16 @@ function Lead({
         </div>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 @[42rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-          <p
-            className="line-clamp-8 pr-0 text-[15px] leading-[1.45] font-normal whitespace-pre-line @[42rem]:pr-5 @[42rem]:text-[16px]"
+          <div
+            className="pr-0 text-[15px] leading-[1.5] font-normal @[42rem]:column-run @[42rem]:min-h-0 @[42rem]:overflow-hidden @[42rem]:pr-6 @[42rem]:text-[clamp(15px,calc(0.6rem+0.55cqi),18px)]"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            {opening(project.description, 2)}
-          </p>
+            {paragraphs(project.description, 4).map((text, i) => (
+              <p key={i} className={`max-w-[62ch] ${i > 0 ? 'mt-[0.75em]' : ''} ${i > 1 ? 'hidden @[42rem]:block' : ''}`}>
+                {text}
+              </p>
+            ))}
+          </div>
 
           {photo ? (
             <div className="halftone relative mt-4 min-h-40 overflow-hidden border @[42rem]:mt-0 @[42rem]:min-h-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
@@ -128,7 +132,7 @@ function Brief({
             className="halftone relative mt-3 aspect-video w-full overflow-hidden border @[42rem]:aspect-auto @[42rem]:min-h-0 @[42rem]:flex-1"
             style={{ borderColor: 'var(--color-ink-warm)' }}
           >
-            <img src={project.image} alt="" className="plate h-full w-full object-cover object-center" />
+            <img src={project.image} alt="" className="plate h-full w-full object-cover object-top" />
           </div>
         )}
         <Folio project={project} />
@@ -146,16 +150,13 @@ function Picture({
 }) {
   return (
     <StoryButton project={project} onOpen={onOpen} className="h-auto @[42rem]:h-full">
-      <div className="relative aspect-[16/10] w-full @[42rem]:aspect-auto @[42rem]:h-full">
+      <div className="flex w-full flex-col @[42rem]:h-full">
         {isLocalImage(project.image) && (
-          <div className="halftone absolute inset-0">
-            <img src={project.image} alt="" className="plate h-full w-full object-cover object-top" />
+          <div className="halftone relative aspect-[16/10] w-full overflow-hidden @[42rem]:aspect-auto @[42rem]:min-h-0 @[42rem]:flex-1">
+            <img src={project.image} alt="" className="plate h-full w-full object-cover object-[left_top]" />
           </div>
         )}
-        <div
-          className="absolute inset-x-0 bottom-0 border-t px-4 py-3"
-          style={{ backgroundColor: 'var(--color-paper)', borderColor: 'var(--color-ink-warm)' }}
-        >
+        <div className="px-4 py-3">
           <h2 className="text-[clamp(1.35rem,2.4cqi,1.9rem)] leading-[0.95] tracking-[0.03em] text-balance uppercase">
             {project.title}
           </h2>
@@ -208,12 +209,7 @@ function Listings({
               {project.tagline}
             </p>
           )}
-          <p
-            className="mt-2 line-clamp-3 text-[14px] leading-[1.4] font-normal @[42rem]:line-clamp-4"
-            style={{ fontFamily: 'var(--font-serif)' }}
-          >
-            {opening(project.description)}
-          </p>
+
           <div
             className="mt-auto flex items-baseline justify-between gap-3 border-t pt-2 text-[13px] font-normal"
             style={{ borderColor: 'var(--color-ink-warm)', fontFamily: 'var(--font-serif)' }}
@@ -241,42 +237,21 @@ export function FrontPage({
   if (!lead || !brief || !picture || !listings) return null
 
   return (
-    <div className="flex h-full flex-col overflow-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="issue @container relative flex min-h-full w-full flex-1 flex-col">
-        <svg width="0" height="0" className="absolute" aria-hidden="true">
-          <defs>
-            <filter id="rough-issue" x="-3%" y="-3%" width="106%" height="106%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="4" result="noise" />
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </defs>
-        </svg>
-
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundColor: 'var(--color-paper)',
-            filter: 'url(#rough-issue)',
-            boxShadow: '8px 14px 32px rgba(0,0,0,0.5)',
-          }}
-        />
-        <div className="paper-grain pointer-events-none absolute inset-0" />
-
-        <div className="relative z-10 grid min-h-full flex-1 grid-cols-1 @[42rem]:min-h-0 @[42rem]:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] @[42rem]:grid-rows-[minmax(0,1fr)_minmax(0,1.08fr)]">
-          <div className="min-w-0 border-b @[42rem]:min-h-0 @[42rem]:border-r" style={{ borderColor: 'var(--color-ink-warm)' }}>
-            <Lead project={lead} onOpen={onOpen} />
-          </div>
-          <div className="min-w-0 border-b @[42rem]:min-h-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
-            <Brief project={brief} onOpen={onOpen} />
-          </div>
-          <div className="min-w-0 border-b @[42rem]:min-h-0 @[42rem]:border-r @[42rem]:border-b-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
-            <Picture project={picture} onOpen={onOpen} />
-          </div>
-          <div className="min-w-0 @[42rem]:min-h-0">
-            <Listings project={listings} onOpen={onOpen} />
-          </div>
+    <Sheet>
+      <div className="relative z-10 grid min-h-full flex-1 grid-cols-1 pl-[calc(var(--tear-inset)-1rem)] @[42rem]:min-h-0 @[42rem]:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] @[42rem]:grid-rows-[minmax(0,1fr)_minmax(0,1.08fr)]">
+        <div className="min-w-0 border-b @[42rem]:mt-6 @[42rem]:mb-3 @[42rem]:ml-4 @[42rem]:min-h-0 @[42rem]:border-r" style={{ borderColor: 'var(--color-ink-warm)' }}>
+          <Lead project={lead} onOpen={onOpen} />
+        </div>
+        <div className="min-w-0 border-b @[42rem]:mt-6 @[42rem]:mb-3 @[42rem]:mr-8 @[42rem]:min-h-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
+          <Brief project={brief} onOpen={onOpen} />
+        </div>
+        <div className="min-w-0 border-b @[42rem]:mb-7 @[42rem]:ml-4 @[42rem]:min-h-0 @[42rem]:border-r @[42rem]:border-b-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
+          <Picture project={picture} onOpen={onOpen} />
+        </div>
+        <div className="min-w-0 @[42rem]:mb-7 @[42rem]:mr-8 @[42rem]:min-h-0">
+          <Listings project={listings} onOpen={onOpen} />
         </div>
       </div>
-    </div>
+    </Sheet>
   )
 }
