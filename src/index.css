@@ -105,6 +105,16 @@ body {
   color: var(--color-rdr-cream);
 }
 
+.plate {
+  filter: grayscale(1) sepia(0.4) contrast(1.15) brightness(0.92) saturate(0.2);
+  transition: filter 180ms ease-out;
+}
+
+.story:hover .plate,
+.story:focus-visible .plate {
+  filter: grayscale(0.15) sepia(0.18) contrast(1.05) brightness(0.98) saturate(0.8);
+}
+
 .drop-cap::first-letter {
   font-family: var(--font-sans);
   font-size: 3.5em;
