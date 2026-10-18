@@ -262,11 +262,19 @@ export function FrontPage({
         />
         <div className="paper-grain pointer-events-none absolute inset-0" />
 
-        <div className="relative z-10 flex min-h-full flex-1 flex-col">
-          <Lead project={lead} onOpen={onOpen} />
-          <Brief project={brief} onOpen={onOpen} />
-          <Picture project={picture} onOpen={onOpen} />
-          <Listings project={listings} onOpen={onOpen} />
+        <div className="relative z-10 grid min-h-full flex-1 grid-cols-1 @[42rem]:min-h-0 @[42rem]:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] @[42rem]:grid-rows-[minmax(0,1fr)_minmax(0,1.08fr)]">
+          <div className="min-w-0 border-b @[42rem]:min-h-0 @[42rem]:border-r" style={{ borderColor: 'var(--color-ink-warm)' }}>
+            <Lead project={lead} onOpen={onOpen} />
+          </div>
+          <div className="min-w-0 border-b @[42rem]:min-h-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
+            <Brief project={brief} onOpen={onOpen} />
+          </div>
+          <div className="min-w-0 border-b @[42rem]:min-h-0 @[42rem]:border-r @[42rem]:border-b-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
+            <Picture project={picture} onOpen={onOpen} />
+          </div>
+          <div className="min-w-0 @[42rem]:min-h-0">
+            <Listings project={listings} onOpen={onOpen} />
+          </div>
         </div>
       </div>
     </div>
