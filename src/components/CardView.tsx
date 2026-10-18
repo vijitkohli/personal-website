@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react'
 import type { ProjectData } from '../data/projects'
 
+function realHref(url?: string) {
+  if (!url || url === '#') return undefined
+  if (url.startsWith('https://') || url.startsWith('http://')) return url
+  return undefined
+}
+
 export function CardView({
   project,
   onClose,
@@ -11,6 +17,8 @@ export function CardView({
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const titleId = `story-title-${project.id}`
+  const live = realHref(project.liveUrl)
+  const source = realHref(project.sourceUrl)
 
   useEffect(() => {
     const panel = panelRef.current
@@ -130,11 +138,11 @@ export function CardView({
                 </div>
               )}
 
-              {(project.liveUrl || project.sourceUrl) && (
+              {(live || source) && (
               <div className="mt-auto flex gap-3 pt-6">
-                {project.liveUrl && (
+                {live && (
                   <a
-                    href={project.liveUrl}
+                    href={live}
                     target="_blank"
                     rel="noreferrer"
                     className="flex min-h-18 flex-1 items-center justify-center gap-3 border-2 px-4 text-center transition-opacity duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 mobile:min-h-14 mobile:gap-2 mobile:px-2"
@@ -156,9 +164,9 @@ export function CardView({
                     </div>
                   </a>
                 )}
-                {project.sourceUrl && (
+                {source && (
                   <a
-                    href={project.sourceUrl}
+                    href={source}
                     target="_blank"
                     rel="noreferrer"
                     className="flex min-h-18 flex-1 items-center justify-center gap-3 border-2 border-ink-warm px-4 text-center text-ink-warm transition-colors duration-200 hover:bg-ink-warm hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-warm mobile:min-h-14 mobile:gap-2 mobile:px-2"
