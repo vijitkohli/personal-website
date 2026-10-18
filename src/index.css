@@ -106,13 +106,55 @@ body {
 }
 
 .plate {
-  filter: grayscale(1) sepia(0.4) contrast(1.15) brightness(0.92) saturate(0.2);
+  filter: grayscale(1) sepia(0.4) contrast(1.15) brightness(0.72) saturate(0.2);
   transition: filter 180ms ease-out;
 }
 
 .story:hover .plate,
 .story:focus-visible .plate {
   filter: grayscale(0.15) sepia(0.18) contrast(1.05) brightness(0.98) saturate(0.8);
+}
+
+/* Where the sidebar seam's painted stroke would cross the sheet, in sheet
+   coordinates. Mirrors GameMenu: seam centred at 25.55vw and rotated -6deg
+   (tan 6deg = 0.1051), stroke paints ~32px right of centre, <main> starts at
+   max(28vw, 16.25rem), and the sheet sits 0.75rem inside <main>. The paper is
+   torn along this line with a sliver of landscape between it and the stroke. */
+.issue {
+  --seam-gap: 0.875rem;
+  --tear-top: calc(25.55vw + 0.1051 * (0.75rem - 50vh) + 32px + var(--seam-gap) - max(28vw, 16.25rem) - 0.75rem);
+  --tear-bottom: calc(25.55vw + 0.1051 * (50vh - 0.75rem) + 32px + var(--seam-gap) - max(28vw, 16.25rem) - 0.75rem);
+  --tear-inset: max(2rem, calc(var(--tear-bottom) + 1.75rem));
+}
+
+/* Keep this media string identical to QUERY in src/hooks/useIsMobile.ts */
+@media (max-width: 767px), (max-height: 600px) and (max-width: 950px) {
+  .issue {
+    --tear-top: 0px;
+    --tear-bottom: 0px;
+  }
+}
+
+/* Paper frays into the landscape and lets a little of it through. Opacity
+   sits on the wrapper so the fray mask (calibrated for opaque paper) holds. */
+.issue-paper {
+  filter: url(#rough-issue);
+  opacity: 0.8;
+}
+
+.issue .halftone {
+  filter: url(#rough-plate);
+}
+
+@container (min-width: 42rem) {
+  .issue-paper > * {
+    clip-path: polygon(var(--tear-top) 0, 100% 0, 100% 100%, var(--tear-bottom) 100%);
+  }
+}
+
+/* A column that runs out of room fades into the fold instead of stopping mid-line. */
+@utility column-run {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3.5em), transparent);
 }
 
 .issue ::selection {
