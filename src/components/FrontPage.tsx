@@ -137,6 +137,41 @@ function Brief({
   )
 }
 
+function Picture({
+  project,
+  onOpen,
+}: {
+  project: ProjectData
+  onOpen: (project: ProjectData, trigger: HTMLButtonElement) => void
+}) {
+  return (
+    <StoryButton project={project} onOpen={onOpen} className="h-auto @[42rem]:h-full">
+      <div className="relative aspect-[16/10] w-full @[42rem]:aspect-auto @[42rem]:h-full">
+        {isLocalImage(project.image) && (
+          <div className="halftone absolute inset-0">
+            <img src={project.image} alt="" className="plate h-full w-full object-cover object-top" />
+          </div>
+        )}
+        <div
+          className="absolute inset-x-0 bottom-0 border-t px-4 py-3"
+          style={{ backgroundColor: 'var(--color-paper)', borderColor: 'var(--color-ink-warm)' }}
+        >
+          <h2 className="text-[clamp(1.35rem,2.4cqi,1.9rem)] leading-[0.95] tracking-[0.03em] text-balance uppercase">
+            {project.title}
+          </h2>
+          <div
+            className="mt-2 flex items-baseline justify-between gap-3 text-[13px] font-normal"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            <span>{project.category}</span>
+            <span>{project.year}</span>
+          </div>
+        </div>
+      </div>
+    </StoryButton>
+  )
+}
+
 export function FrontPage({
   onOpen,
 }: {
@@ -145,8 +180,9 @@ export function FrontPage({
   const byId = Object.fromEntries(PROJECTS.map((project) => [project.id, project]))
   const lead = byId.focusforge
   const brief = byId['presto-frontend']
+  const picture = byId['e2ee-chat']
 
-  if (!lead || !brief) return null
+  if (!lead || !brief || !picture) return null
 
   return (
     <div className="flex h-full flex-col overflow-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -173,6 +209,7 @@ export function FrontPage({
         <div className="relative z-10 flex min-h-full flex-1 flex-col">
           <Lead project={lead} onOpen={onOpen} />
           <Brief project={brief} onOpen={onOpen} />
+          <Picture project={picture} onOpen={onOpen} />
         </div>
       </div>
     </div>
