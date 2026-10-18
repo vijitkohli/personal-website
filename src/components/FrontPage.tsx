@@ -1,4 +1,117 @@
-export function FrontPage() {
+import type { ReactNode } from 'react'
+import { PROJECTS, type ProjectData } from '../data/projects'
+
+function opening(text: string, count = 1) {
+  return text
+    .split('\n')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .slice(0, count)
+    .join('\n\n')
+}
+
+function isLocalImage(src: string) {
+  return src.startsWith('/')
+}
+
+function Folio({ project }: { project: ProjectData }) {
+  return (
+    <div
+      className="mt-auto flex items-baseline justify-between gap-4 border-t pt-2 text-[13px] leading-none font-normal"
+      style={{ borderColor: 'var(--color-ink-warm)', fontFamily: 'var(--font-serif)' }}
+    >
+      <span>{project.category}</span>
+      <span>{project.year}</span>
+    </div>
+  )
+}
+
+function StoryButton({
+  project,
+  onOpen,
+  className,
+  children,
+}: {
+  project: ProjectData
+  onOpen: (project: ProjectData, trigger: HTMLButtonElement) => void
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      className={`story group ${className ?? ''}`}
+      onClick={(event) => onOpen(project, event.currentTarget)}
+      aria-label={`Open ${project.title}, ${project.category}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Lead({
+  project,
+  onOpen,
+}: {
+  project: ProjectData
+  onOpen: (project: ProjectData, trigger: HTMLButtonElement) => void
+}) {
+  const photo = isLocalImage(project.image) ? project.image : null
+
+  return (
+    <StoryButton project={project} onOpen={onOpen} className="h-auto @[42rem]:h-full">
+      <div className="flex h-full min-h-0 flex-col px-4 pt-4 pb-3 @[42rem]:px-5 @[42rem]:pt-5">
+        <h1 className="text-[clamp(2.6rem,6cqi,5.25rem)] leading-[0.86] tracking-[0.03em] uppercase text-balance">
+          {project.title}
+        </h1>
+        <div className="mt-3 mb-3 flex w-full max-w-[14rem] flex-col gap-[3px]" aria-hidden="true">
+          <div className="h-[3px] bg-rdr-red" />
+          <div className="h-px" style={{ backgroundColor: 'var(--color-ink-warm)' }} />
+        </div>
+
+        <div className="grid min-h-0 flex-1 grid-cols-1 @[42rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <p
+            className="line-clamp-8 pr-0 text-[15px] leading-[1.45] font-normal whitespace-pre-line @[42rem]:pr-5 @[42rem]:text-[16px]"
+            style={{ fontFamily: 'var(--font-serif)' }}
+          >
+            {opening(project.description, 2)}
+          </p>
+
+          {photo ? (
+            <div className="halftone relative mt-4 min-h-40 overflow-hidden border @[42rem]:mt-0 @[42rem]:min-h-0" style={{ borderColor: 'var(--color-ink-warm)' }}>
+              <img src={photo} alt="" className="plate h-full w-full object-cover object-center" />
+            </div>
+          ) : (
+            <div
+              className="mt-4 flex border-t pt-4 @[42rem]:mt-0 @[42rem]:h-full @[42rem]:items-center @[42rem]:border-t-0 @[42rem]:border-l @[42rem]:pt-0 @[42rem]:pl-6"
+              style={{ borderColor: 'var(--color-ink-warm)' }}
+            >
+              <p
+                className="text-[clamp(1.7rem,3.6cqi,2.75rem)] leading-[1.12] font-normal italic"
+                style={{ fontFamily: 'var(--font-serif)' }}
+              >
+                {project.tagline}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <Folio project={project} />
+      </div>
+    </StoryButton>
+  )
+}
+
+export function FrontPage({
+  onOpen,
+}: {
+  onOpen: (project: ProjectData, trigger: HTMLButtonElement) => void
+}) {
+  const byId = Object.fromEntries(PROJECTS.map((project) => [project.id, project]))
+  const lead = byId.focusforge
+
+  if (!lead) return null
+
   return (
     <div className="flex h-full flex-col overflow-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div className="issue @container relative flex min-h-full w-full flex-1 flex-col">
@@ -21,6 +134,9 @@ export function FrontPage() {
         />
         <div className="paper-grain pointer-events-none absolute inset-0" />
 
+        <div className="relative z-10 flex min-h-full flex-1 flex-col">
+          <Lead project={lead} onOpen={onOpen} />
+        </div>
       </div>
     </div>
   )
