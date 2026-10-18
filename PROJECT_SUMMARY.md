@@ -62,11 +62,11 @@ Root component, rendered by `App.tsx`. Two-pane layout:
 - **Left sidebar** (`<aside>`, ~28% width, `min-w-65`): angled via `clip-path: polygon(0 0, 75% 0, 100% 100%, 0 100%)` (narrow top, wide bottom — **don't re-flip**). Background is a `135deg` gradient (dark top-left → bright red bottom-right, deliberately subtle alpha — **don't touch opacities**).
   - 2 decorative absolute-positioned overlay layers (z-0): rotated `menu_paint_stroke_bordered.png` texture + `sidebar_holes.png` sparse dark speckle.
   - A **seam element** (sibling of `<aside>`, not inside it) renders `border-stroke-seam.png` along the diagonal edge, rotated to match the slant.
-- **Nav items**: `PROJECTS`, `CERTIFICATIONS`, `BLOGS`, `ABOUT` — shared `NavItem` button component. Plus `LINKEDIN`/`GITHUB` external links below.
-  - Each item has its own `paddingLeft` (0, 5, 10, 15px steps) for jagged left-indent. **Do not reset paddingLeft on active items** — reverted once already.
+- **Nav items**: `PROJECTS`, `ABOUT` — shared `NavItem` button component. Plus `LINKEDIN`/`GITHUB` external links below. CERTIFICATIONS and BLOGS were removed at the user's request.
+  - Each item has its own `paddingLeft` (PROJECTS 0, ABOUT 5, LINKEDIN 10, GITHUB 15) for jagged left-indent. **Do not reset paddingLeft on active items** — reverted once already.
   - Active: `text-rdr-cream`. Inactive: `text-rdr-dark`. Hover: `text-rdr-cream/75`.
   - No sub-dropdown. Clicking PROJECTS just sets `activeTab = 'PROJECTS'`.
-- **Content window** (`<main>`, `relative z-10 flex-1 overflow-hidden`): renders `<ProjectGrid />` for PROJECTS tab, placeholder text for others. **No bg on `<main>`** — background image shows through.
+- **Content window** (`<main>`, `relative z-10 flex-1 overflow-hidden`): renders `<ProjectGrid />` for PROJECTS and `<About />` for ABOUT. **No bg on `<main>`** — background image shows through.
 - **Why the menu covers the paper:** the aside's flex box is the full `28%` even though the clip only paints a diagonal (75% of that box at the top, 100% at the bottom). `<main>` therefore starts at the right edge of the unclipped box. The seam is a sibling at `z-20` (`left: 25.55%`, `width: 20vw`, `translateX(-50%) rotate(-6deg)`, stroke bitmap `180px` wide). Main is only `z-10`, and the sheet's left padding is `12px`. The stroke paints across the paper's left edge. Top of the screen shows a wedge of landscape inside the clipped-away part of the aside; bottom of the screen has the seam and the wide end of the red panel sitting on the type. That join is the polish job. Do not fix it by raising the paper above the seam.
 
 ## Projects — current front page
@@ -161,47 +161,58 @@ Both bottom blocks use `mt-auto` and `min-h-18`. The masthead itself was left al
 - Don't put a red category label back above a headline.
 - Don't return to four equal cards. The page is one sheet.
 - Don't raise the newspaper's z-index over the seam to hide the overlap. The sheet moves; the seam stays.
+- Don't put `clip-path` on `.issue` or on content layers. Only the paper layer inside `.issue-paper` is clipped.
 
-## Next agent — refine this newspaper
+## Recent Progress — Polish, Layout & Impeccable Pass
 
-The structure is accepted. The join is not. It should look like one printed sheet tucked against the painted seam, with the landscape as a thin even margin, and no type or plate crossing either the tear or the menu.
+The following refinements from the critique and previous roadmap have been implemented and verified (`npm run build` passes):
 
-Read `GameMenu.tsx` (aside, seam) and `FrontPage.tsx` (sheet) together before editing. Check a wide desktop and a window near 1100px, where `min-w-65` makes the sidebar a larger share of the screen. Also check the stacked pane under `@[42rem]`.
+1. **Seam join (second pass — replaces the old `.issue` clip)**:
+   - The old `polygon(3rem 0, …, 0.5rem 100%)` clip on `.issue` was removed: it cut "FOCUS FORGE" and the lede's first letters, ran down the whole mobile stack, and slanted the wrong way (the -6° seam only enters the sheet in the **lower** half).
+   - `index.css` now derives the tear from the seam's own numbers: `--tear-top` / `--tear-bottom` on `.issue` (seam centre 25.55vw, tan 6° = 0.1051, stroke reaches ~32px right of centre, `--seam-gap` 0.875rem). Both are 0 under the mobile media query. **If the seam's `left`, rotation, or `180px` size in `GameMenu.tsx` changes, update these formulas.**
+   - `.issue-paper` (wrapper) carries `filter: url(#rough-issue) drop-shadow(…)`; its child (paper colour + `.paper-grain`) carries the clip, only at the `@[42rem]` container. The clip happens before the displacement, so the diagonal is torn too, and the shadow follows the torn outline. Content is never clipped.
+   - The grid's left padding is `calc(var(--tear-inset) - 1rem)` (`--tear-inset` = tear at the bottom + 0.75rem), so the lead and the E2EE plate share one left edge that clears the tear. Scroller is `px-3` again.
+2. **Section cropping & collision fixes**:
+   - **Presto (`Brief`)**: Image object position changed from `object-cover object-center` to `object-cover object-top` to display the landing page wordmark rather than an empty cream canvas.
+   - **Artemis IQ (`Listings`)**: Removed the mid-sentence clamped description block; cleanly preserved the italic tagline ("Find your perfect country, live") and folio line.
+   - **E2EE Chat (`Picture`)**: plate is `object-[left_top]` so the screenshot's left-aligned headline survives narrow cells. Band is plain `px-4` (the cell inset now clears the tear).
+   - **Lead lede**: no more `line-clamp-8` + `whitespace-pre-line` (Chrome put a stray "…" mid-text). `paragraphs(description, 4)` renders real `<p>`s; paragraphs 3–4 only show at the wide container. The column is `overflow-hidden` with the `column-run` utility (bottom mask fade), so tall monitors fill the column instead of leaving a gap above the folio. Lede size is `clamp(15px, 0.6rem + 0.55cqi, 18px)`.
+   - **Sidebar type**: desktop nav is `clamp(22px, 3.6vw - 9px, 54px)`, name is `clamp(18px, 2.6vw - 5px, 36px)`. Calibrated so CERTIFICATIONS clears the seam at 860 / 1100 / 1440 (sidebar hits `min-w-65` below ~929px while the seam keeps tracking vw). Paddings unchanged.
+   - **Column & row rules**: Margins added (`@[42rem]:my-3 @[42rem]:ml-4`, etc.) so rules stop inside the paper boundaries instead of bleeding into the displacement filter's edge wobble.
+3. **CardView Contrast & A11y**:
+   - Changed modal "Technical Briefing" kicker from `var(--color-rdr-red)` (`#B90303`, failing contrast 2.49:1 on `#1E1C19`) to `var(--color-ink-warm)` (`#C8BFA8`, passing WCAG AA at 9.29:1).
+4. **Impeccable & Product Foundation**:
+   - `PRODUCT.md` created with confirmed product truth (audience: recruiters evaluating SWE candidacy; differentiator: RDR2 broadsheet format + technical depth; principles & constraints).
+   - `.impeccable/config.json` configured with `"buildPath": "comp"`.
 
-### 1. Get the menu off the paper
+---
 
-The overlap is the seam, not a random z-index bug. See "Why the menu covers the paper" above.
+## Next agent — instructions & remaining roadmap
 
-- Keep the clip-path, the seam asset, its `-6deg` rotation, and its gradient.
-- Inset the sheet so the torn left edge, including `scale 12` displacement and the filter's `-3%` region, clears the seam's painted pixels for the full height.
-- A single left padding will not do this. The sidebar is narrow at the top and full width at the bottom, so a constant gutter leaves a hole at the top or still covers the E2EE band at the bottom. The sheet's left edge needs to follow that same diagonal (a clip, a skew on the margin, or equivalent), with the type inset again inside the tear.
-- After the move, a sliver of `rdr2_bg_upscaled.jpg` should show between the seam and the tear from top to bottom. The stroke should sit in that gutter, not across "FOCUS FORGE" or the picture band.
-- The rectangular `box-shadow` on the filtered paper reads as a second box under the seam. Keep a shadow only if it follows the tear. A hard offset rectangle goes.
+Read `PROJECT_SUMMARY.md`, `PRODUCT.md`, `GameMenu.tsx` (aside, seam), and `FrontPage.tsx` (sheet) before editing.
 
-### 2. Stop the sections colliding with the tear and each other
+### 0. Weathered sheet (latest pass, user asked for less square + see-through)
+- `#rough-issue` now tears **and** frays: displacement, then a blurred alpha (σ36) mixed with grit noise and run through a table, used as an `in` mask. Edges dissolve into the landscape over ~40px instead of ending on a line. The drop-shadow was removed (it read as a dark box under translucent paper).
+- `.issue-paper { opacity: 0.8 }`: the paper is see-through, while content stays opaque for legibility. Opacity sits on the wrapper because the fray mask is calibrated for alpha = 1.
+- `#rough-plate` (σ7, fine grit) frays every `.issue .halftone` plate; `.plate` resting brightness is 0.72.
+- Content pulled in clear of the fray: `--tear-inset` = `max(2rem, tear-bottom + 1.75rem)`, top cells `mt-6`, right cells `mr-8`, bottom cells `mb-7`.
+- E2EE `Picture` no longer overlays an opaque band on the photo. It's a flex column: plate `flex-1`, then title/folio on the paper.
 
-- Column rules currently run to the edge of the grid and disappear into the displacement. Stop them inside a margin so each rule meets paper, not the wobble.
-- The picture band (E2EE title + folio) is the usual victim at the bottom-left. Give it padding past the tear and past the seam. The title must be fully on the paper band, not on the screenshot and not under the menu.
-- The lead's left column is a short lede with a folio shoved to the bottom by `mt-auto`, so a dead gap opens under the paragraphs whenever the row is tall. The pull quote should share that column's vertical rhythm (centered in the leftover space is the current attempt; it still looks unfinished). Fill the column or shorten the row. Do not leave a floating folio.
-- Presto's plate is `flex-1` + `object-cover` inside a tall cell, so the crop is mostly the landing page's empty cream, then a heavy halftone. Crop to the wordmark. The plate should not be an empty frame.
-- Artemis is acceptable as a top strip plus classified lines. The paragraph still clamps mid-sentence (`line-clamp`). End on a whole sentence or drop the clamped paragraph and keep the tagline.
-- Folio type is 13px ink-warm. Keep it that light color or lighter only if contrast on `#1E1C19` stays at least 4.5:1. Do not put small red type on the paper (`#B90303` on `#1E1C19` fails). Red stays a rule or a large fill.
+### 1. Seam join — done
+- Verified with Playwright screenshots at 1920×1080, 1440×900, 1100×800, 860×900 (stacked desktop) and 390×844. No type sits under the stroke; the landscape gap is a wedge at the top tapering to ~14px parallel to the seam from mid-height down.
+- Not checked: Safari / Firefox rendering of `url()` + `drop-shadow` filter chains on HTML elements.
 
-### 3. Make the printing agree
+### 2. Lead vertical rhythm & assets
+- **Focus Forge local screenshot**: Focus Forge currently uses `picsum.photos` as placeholder, so the Lead renders the pull quote instead of a photo. When a real screenshot is added under `public/` (path starting with `/`), FrontPage will automatically switch to displaying the plate.
 
-- One tear for the whole sheet. Do not go back to a per-card filter.
-- If `scale` changes, re-measure the content inset. The wobble must not eat glyphs.
-- Resting photos stay halftone and sepia. The hover/focus ease toward color already lives in `.plate`. The part of the screenshot that identifies the project (Presto wordmark, E2EE headline, Artemis "perfect world") has to be recognizable in the resting state.
-- Modal photos are full color. That difference is fine. The front-page crop and the modal crop should still be the same product.
-- When a real Focus Forge image exists (a file under `public/`, path starting with `/`), the lead's right column becomes that plate and the pull quote leaves. Do not block the polish on that asset, and do not put the picsum mountain back.
+### 3. About tab — done
+- `src/components/Sheet.tsx` owns the scroller, `.issue`, both SVG filters and the paper layer. `FrontPage` and `About` both render inside it. Keep the filters there: CSS `url(#rough-issue)` / `url(#rough-plate)` need them in the DOM.
+- `src/components/About.tsx`: name headline + red rule (same as the lead), italic deck, three short first-person paragraphs, then a right column of Education / Toolkit / Outside class and Email / LinkedIn / GitHub links. Every fact is from `Vijit_Kohli_Resume.pdf` (Oct 2026). The phone number was left off on purpose.
+- Tab title in `index.html` still says "Penultimate Year"; the resume says final-year.
 
-### 4. Leave these alone unless the join forces a one-line change
-
-- Sidebar textures, opacities, nav indent, Chinese Rocks on the menu.
-- Story buttons, dialog focus trap, focus return, `inert` on the sheet, and hiding `#` links. Re-test Escape and a keyboard open after any layout shift, because the trigger has to remain the story button.
-- Modal masthead (52px title, italic deck). The "Technical Briefing" kicker can change later; it is not this pass.
-- CERTIFICATIONS, BLOGS, and ABOUT. They still render `[CONTENT WINDOW: …]`.
-
-### Done when
-
-On a wide desktop the seam and the tear are parallel, nothing from the menu paints on a headline or a plate, and the four departments still read as one issue: lead, brief, picture, listings. Narrow the window until the pane stacks and confirm the same stories scroll in that order with no `62vh` empty frames.
+### 4. Git & Deploy status
+- Current uncommitted working tree changes:
+  - Modified: `src/components/CardView.tsx`, `src/components/FrontPage.tsx`, `src/components/GameMenu.tsx`, `src/index.css`, `PROJECT_SUMMARY.md`
+  - Untracked: `PRODUCT.md`, `.impeccable/`
+- Build verification: `npm run build` (`tsc -b && vite build`) must pass before pushing to `main` (Cloudflare Pages auto-deploys on push).
+- Review git diff before committing.
